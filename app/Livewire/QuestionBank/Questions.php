@@ -5,6 +5,7 @@ namespace App\Livewire\QuestionBank;
 use App\Api\Page;
 use App\Livewire\Concerns\InteractsWithApi;
 use App\Livewire\Concerns\WithTable;
+use App\Support\AiFeatures;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -13,6 +14,7 @@ use Livewire\Component;
 
 /**
  * A course's question bank: add, edit and retire questions, with coverage counts.
+ * AI can draft questions from the syllabus and suggest tags; drafts are saved only when accepted.
  */
 #[Layout('layouts::app')]
 #[Title('Question bank')]
@@ -25,6 +27,14 @@ class Questions extends Component
 
     /** @var array<string, mixed> */
     public array $form = [];
+
+    /** @var array<string, mixed> what to ask the AI for */
+    public array $brief = ['unit' => '', 'co_code' => '', 'type' => 'short', 'marks' => 2, 'bloom_level' => 'understand', 'difficulty' => 'medium', 'count' => 5, 'focus' => ''];
+
+    /** @var list<array<string, mixed>> AI drafts waiting to be accepted or discarded */
+    public array $drafts = [];
+
+    public ?string $tagReason = null;
 
     protected function defaultFilters(): array
     {
@@ -51,6 +61,7 @@ class Questions extends Component
             'co_code' => $existing['co_code'] ?? '', 'bloom_level' => $existing['bloom_level'] ?? '', 'difficulty' => $existing['difficulty'] ?? 'medium',
             'text' => $existing['text'] ?? '', 'options' => array_pad($existing['options'] ?? [], 4, ''), 'answer' => $existing['answer'] ?? '',
         ];
+        $this->tagReason = null;
         $this->resetErrorBag();
         $this->dispatch('open-dialog', 'question-form');
     }
@@ -69,6 +80,73 @@ class Questions extends Component
             onSuccess: function (): void {
                 $this->dispatch('close-dialog', 'question-form');
                 $this->toast('success', __('Question saved'));
+            });
+    }
+
+    public function openGenerator(): void
+    {
+        $this->resetErrorBag();
+        $this->dispatch('open-dialog', 'question-ai');
+    }
+
+    public function generate(): void
+    {
+        $this->validate(['brief.marks' => 'required|numeric|min:0.5', 'brief.count' => 'required|integer|min:1|max:10', 'brief.unit' => 'nullable|integer|min:1']);
+        $data = [
+            'unit' => $this->brief['unit'] !== '' ? (int) $this->brief['unit'] : null, 'co_code' => $this->brief['co_code'] ?: null,
+            'type' => $this->brief['type'], 'marks' => (float) $this->brief['marks'], 'bloom_level' => $this->brief['bloom_level'],
+            'difficulty' => $this->brief['difficulty'], 'count' => (int) $this->brief['count'], 'focus' => $this->brief['focus'] ?: null,
+        ];
+
+        $this->callApi(fn () => $this->api()->post('ai/courses/'.$this->course.'/questions/generate', $data), fieldMap: ['marks' => 'brief.marks', 'count' => 'brief.count', 'unit' => 'brief.unit'],
+            onSuccess: function ($response): void {
+                $this->drafts = array_values((array) ($response->data()['questions'] ?? []));
+                $this->dispatch('close-dialog', 'question-ai');
+                $this->toast('success', __(':n drafts ready', ['n' => count($this->drafts)]), __('Check each one, then accept or discard it.'));
+            });
+    }
+
+    public function acceptDraft(int $index): void
+    {
+        $draft = $this->drafts[$index] ?? null;
+
+        if ($draft === null) {
+            return;
+        }
+
+        $this->callApi(fn () => $this->api()->post('courses/'.$this->course.'/questions', $draft), onSuccess: function () use ($index): void {
+            $this->discardDraft($index);
+            $this->toast('success', __('Added to the bank'));
+        });
+    }
+
+    public function editDraft(int $index): void
+    {
+        $draft = $this->drafts[$index] ?? null;
+
+        if ($draft !== null) {
+            $this->discardDraft($index);
+            $this->fillForm(null, $draft);
+        }
+    }
+
+    public function discardDraft(int $index): void
+    {
+        unset($this->drafts[$index]);
+        $this->drafts = array_values($this->drafts);
+    }
+
+    public function suggestTags(): void
+    {
+        $this->callApi(fn () => $this->api()->post('ai/courses/'.$this->course.'/questions/suggest-tags', ['text' => (string) $this->form['text']]), fieldMap: ['text' => 'form.text'],
+            onSuccess: function ($response): void {
+                $tags = (array) $response->data();
+                foreach (['unit', 'co_code', 'bloom_level', 'difficulty', 'type', 'marks'] as $key) {
+                    if (($tags[$key] ?? null) !== null) {
+                        $this->form[$key] = $tags[$key];
+                    }
+                }
+                $this->tagReason = (string) ($tags['reason'] ?? '');
             });
     }
 
@@ -94,6 +172,7 @@ class Questions extends Component
             'types' => $map('types'),
             'difficulties' => $map('difficulties'),
             'blooms' => $map('bloom_levels'),
+            'aiOn' => app(AiFeatures::class)->on('questions'),
         ]);
     }
 }

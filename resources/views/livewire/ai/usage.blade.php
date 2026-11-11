@@ -1,5 +1,5 @@
 @php
-    $labels = ['writing' => __('Announcement writer'), 'complaints' => __('Complaint triage'), 'feedback' => __('Feedback insights'), 'assistant' => __('Chat assistant'), 'documents' => __('Document reading')];
+    $labels = ['writing' => __('Announcement writer'), 'complaints' => __('Complaint triage'), 'feedback' => __('Feedback insights'), 'assistant' => __('Chat assistant'), 'documents' => __('Document reading'), 'questions' => __('Question drafts')];
     $max = max(1, collect($u['by_day'])->max('calls'));
 @endphp
 <div>

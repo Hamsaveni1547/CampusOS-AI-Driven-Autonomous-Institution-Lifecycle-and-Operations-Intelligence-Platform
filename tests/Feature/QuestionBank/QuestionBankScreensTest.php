@@ -28,6 +28,34 @@ class QuestionBankScreensTest extends TestCase
         ]);
     }
 
+    public function test_ai_drafts_are_accepted_one_by_one_and_tags_are_suggested(): void
+    {
+        $draft = fn (string $text) => ['unit' => 2, 'co_code' => 'CO2', 'type' => 'short', 'marks' => 2.0, 'bloom_level' => 'apply', 'difficulty' => 'easy', 'text' => $text, 'options' => null, 'answer' => 'Key points'];
+        Http::fake([
+            self::API.'ai/status' => Http::response(['data' => ['configured' => true, 'questions' => true]]),
+            self::API.'ai/courses/c1/questions/generate' => Http::response(['data' => ['questions' => [$draft('What is 2NF?'), $draft('What is 3NF?')]]]),
+            self::API.'ai/courses/c1/questions/suggest-tags' => Http::response(['data' => ['unit' => 3, 'co_code' => 'CO3', 'bloom_level' => 'analyse', 'difficulty' => 'hard', 'type' => 'long', 'marks' => 10, 'reason' => 'Compares two designs.']]),
+            self::API.'courses/c1/questions*' => fn (Request $r) => $r->method() === 'POST' ? Http::response(['data' => ['id' => 'q2']], 201) : Http::response(['data' => [], 'meta' => self::META]),
+            self::API.'courses/c1/question-coverage' => Http::response(['data' => ['total' => 0, 'by_unit' => [], 'by_type' => [], 'by_bloom' => []]]),
+        ]);
+
+        Livewire::withQueryParams(['course' => 'c1'])->test(Questions::class)
+            ->assertSee('Draft with AI')
+            ->set('brief.unit', '2')->set('brief.co_code', 'CO2')
+            ->call('generate')
+            ->assertSee('What is 3NF?')
+            ->call('acceptDraft', 0)
+            ->assertCount('drafts', 1)
+            ->assertDontSee('What is 2NF?')
+            ->call('open')->set('form.text', 'Compare 3NF and BCNF with an example.')
+            ->call('suggestTags')
+            ->assertSet('form.unit', 3)->assertSet('form.marks', 10)->assertSet('form.type', 'long')
+            ->assertSee('Compares two designs.');
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'questions/generate') && $r['unit'] === 2 && $r['co_code'] === 'CO2');
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), 'courses/c1/questions') && $r['text'] === 'What is 2NF?');
+    }
+
     /**
      * @return array<string, mixed>
      */
