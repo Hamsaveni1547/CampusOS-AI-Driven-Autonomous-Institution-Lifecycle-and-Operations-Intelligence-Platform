@@ -6,6 +6,9 @@
             @if ($application['application_no'])<span class="font-mono text-xs text-ink-muted">{{ $application['application_no'] }}</span>@endif
         </x-slot:meta>
         <x-slot:actions>
+            @if ($status === 'offer_accepted')
+                <x-ui.button icon="credit-card" wire:click="openPayment">{{ __('Pay admission fee') }}</x-ui.button>
+            @endif
             @if ($status === 'offered')
                 <x-ui.button icon="circle-check" wire:click="acceptOffer" wire:confirm="{{ __('Accept this offer of admission?') }}" loading="acceptOffer">{{ __('Accept offer') }}</x-ui.button>
             @endif
@@ -21,7 +24,7 @@
     @if ($status === 'offered')
         <x-ui.alert class="mb-6" tone="success" :title="__('You have been offered a seat')">{{ __('Accept before :date. Admission fee: ₹:fee.', ['date' => \App\Support\Format::date($application['offer_expires_at']), 'fee' => \App\Support\Format::number($application['seat']['admission_fee'])]) }}</x-ui.alert>
     @elseif ($status === 'offer_accepted')
-        <x-ui.alert class="mb-6" tone="info">{{ __('Offer accepted. Pay the admission fee at the office to complete your admission.') }}</x-ui.alert>
+        <x-ui.alert class="mb-6" tone="info">{{ __('Offer accepted. Pay the admission fee of ₹:fee online (or at the office) to complete your admission.', ['fee' => \App\Support\Format::number($application['seat']['admission_fee'])]) }}</x-ui.alert>
     @elseif ($status === 'admitted')
         <x-ui.alert class="mb-6" tone="success" :title="__('Welcome!')">{{ __('You are admitted. Your register number is :no.', ['no' => $application['register_no']]) }}</x-ui.alert>
     @endif
@@ -97,4 +100,25 @@
         {{ __('This cannot be undone. Any seat held for you is released.') }}
         <x-slot:fields><div class="mt-4"><x-ui.input :label="__('Reason')" wire:model="reason" optional /></div></x-slot:fields>
     </x-ui.confirm-dialog>
+    @if ($status === 'offer_accepted')
+    <x-ui.modal name="pay-admission-fee" :title="__('Pay admission fee')" size="md">
+        <div class="mb-4 flex items-center justify-between border-b border-line pb-3">
+            <p class="text-xs uppercase tracking-wide text-ink-subtle">{{ __('CampusPay (demo gateway)') }}</p>
+            <p class="text-2xl font-semibold text-ink">₹{{ \App\Support\Format::number($application['seat']['admission_fee']) }}</p>
+        </div>
+        <div class="mb-4 grid grid-cols-3 gap-2">
+            @foreach (['upi' => ['UPI', 'smartphone'], 'card' => [__('Card'), 'credit-card'], 'netbanking' => [__('Net banking'), 'landmark']] as $value => [$label, $icon])
+                <button type="button" wire:key="apm-{{ $value }}" wire:click="$set('payMethod', '{{ $value }}')" @class(['flex flex-col items-center gap-1 rounded-lg border px-3 py-3 text-sm transition', 'border-primary bg-primary-soft text-primary-ink' => $payMethod === $value, 'border-line hover:border-primary/50' => $payMethod !== $value])>
+                    <x-ui.icon :name="$icon" class="size-5" />{{ $label }}
+                </button>
+            @endforeach
+        </div>
+        <x-ui.alert tone="info" class="mb-4">{{ __('Simulated gateway for the demo: no money moves. Choose the result you want to see. Success confirms your admission and gives you your register number.') }}</x-ui.alert>
+        @if ($formError)<x-ui.alert tone="danger" class="mb-4">{{ $formError }}</x-ui.alert>@endif
+        <div class="grid grid-cols-2 gap-3">
+            <x-ui.button variant="secondary" icon="x" wire:click="pay('failure')" loading="pay">{{ __('Simulate failure') }}</x-ui.button>
+            <x-ui.button icon="check" wire:click="pay('success')" loading="pay">{{ __('Simulate success') }}</x-ui.button>
+        </div>
+    </x-ui.modal>
+    @endif
 </div>

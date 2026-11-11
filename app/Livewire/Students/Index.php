@@ -22,6 +22,42 @@ class Index extends Component
     /** @var array<string, mixed> */
     public array $form = [];
 
+    /** Pasted "register no, USN" lines for the bulk USN update. */
+    public string $usnLines = '';
+
+    /** @var array{saved: int, problems: list<array<string, mixed>>}|null */
+    public ?array $usnResult = null;
+
+    public function openUsn(): void
+    {
+        $this->reset('usnLines', 'usnResult');
+        $this->resetErrorBag();
+        $this->dispatch('open-dialog', 'student-usn');
+    }
+
+    /**
+     * Each line: register number and university number, separated by a comma, tab or space.
+     */
+    public function saveUsn(): void
+    {
+        $rows = collect(preg_split('/\R/', $this->usnLines) ?: [])
+            ->map(fn (string $line) => preg_split('/[\s,;]+/', trim($line)) ?: [])
+            ->filter(fn (array $parts) => count($parts) >= 2 && $parts[0] !== '')
+            ->map(fn (array $parts) => ['register_no' => $parts[0], 'university_no' => $parts[1]])
+            ->values()->all();
+
+        if ($rows === []) {
+            $this->addError('usnLines', __('Paste at least one line: register number, then USN.'));
+
+            return;
+        }
+
+        $this->callApi(fn () => $this->api()->post('students/university-numbers', ['rows' => $rows]), fieldMap: ['rows' => 'usnLines'], onSuccess: function ($response): void {
+            $this->usnResult = (array) $response->data();
+            $this->toast('success', __(':n USNs saved', ['n' => $this->usnResult['saved']]));
+        });
+    }
+
     protected function defaultFilters(): array
     {
         return ['programme' => '', 'department' => '', 'batch' => '', 'section' => '', 'status' => '', 'admission_type' => ''];

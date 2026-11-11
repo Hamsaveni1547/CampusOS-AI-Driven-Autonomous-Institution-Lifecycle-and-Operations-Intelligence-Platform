@@ -38,4 +38,10 @@ return [
 
     'support_email' => env('CAMPUSOS_SUPPORT_EMAIL'),
 
+    /*
+    | College code whose Apply page the sign-in screen links to ("New applicant? Apply here").
+    | Empty: the Apply page asks for the college code.
+    */
+    'institution_code' => env('CAMPUSOS_INSTITUTION_CODE'),
+
 ];

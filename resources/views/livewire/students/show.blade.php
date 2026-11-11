@@ -45,6 +45,7 @@
         <div class="space-y-6 lg:col-span-2">
             <x-ui.card :title="__('Academic')">
                 <x-ui.description-list :items="[
+                    __('University no. (USN)') => $student['university_no'] ?? __('Not issued yet'),
                     __('Programme') => $student['programme']['name'] ?? null,
                     __('Department') => $student['department']['name'] ?? null,
                     __('Batch') => $student['batch']['name'] ?? null,
@@ -143,6 +144,7 @@
                 <form wire:submit="save" id="student-edit-form" class="grid gap-4 sm:grid-cols-2">
                     <x-ui.input :label="__('Full name')" wire:model="form.name" required class="sm:col-span-2" />
                     <x-ui.input :label="__('Mobile')" type="tel" wire:model="form.mobile" optional />
+                    <x-ui.input :label="__('University no. (USN)')" wire:model="form.university_no" optional :hint="__('Given by the university after admission.')" />
                     <x-ui.select :label="__('Admission quota')" wire:model="form.admission_type" :options="$quotas" />
                     <x-ui.select :label="__('Category')" wire:model="form.category" :options="$categories" :placeholder="__('Choose')" optional />
                     <x-ui.date-picker :label="__('Date of birth')" wire:model="form.date_of_birth" optional />

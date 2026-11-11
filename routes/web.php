@@ -13,6 +13,7 @@ use App\Livewire\Account\Security;
 use App\Livewire\Account\StaffProfile;
 use App\Livewire\Admin;
 use App\Livewire\Admissions;
+use App\Livewire\Admissions\Apply;
 use App\Livewire\Ai\Assistant;
 use App\Livewire\Ai\TextInsights;
 use App\Livewire\Ai\Usage;
@@ -62,6 +63,9 @@ use Illuminate\Support\Facades\Route;
 
 // Public: check a printed document by its verification code (works signed in or not).
 Route::get('verify/{code}', VerifyDocumentController::class)->where('code', '[A-Za-z0-9-]{4,16}')->middleware('throttle:30,1')->name('documents.verify');
+
+// Public: a college's open programmes and how to apply.
+Route::livewire('apply/{institution?}', Apply::class)->where('institution', '[A-Za-z0-9_-]{2,32}')->name('apply');
 
 Route::middleware('campus.guest')->group(function (): void {
     Route::livewire('login', Login::class)->name('login');

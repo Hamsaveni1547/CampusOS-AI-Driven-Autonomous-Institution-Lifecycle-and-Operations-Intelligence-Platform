@@ -13,6 +13,24 @@
         </x-ui.alert>
     @endif
 
+    @if ($candidate !== null)
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary-soft/40 p-4">
+            <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-primary-ink">{{ __('Candidate profile') }}</p>
+                @if ($candidate)
+                    <p class="mt-1 text-sm text-ink">{{ $candidate['seat']['programme']['name'] ?? '' }} · <span class="font-mono">{{ $candidate['application_no'] ?? __('Draft') }}</span></p>
+                    <p class="text-xs text-ink-muted">{{ __('Your application number is your ID until admission. After the admission fee is paid you get a register number and this becomes your student account.') }}</p>
+                @else
+                    <p class="mt-1 text-sm text-ink">{{ __('You have not started an application yet.') }}</p>
+                @endif
+            </div>
+            <span class="flex items-center gap-2">
+                @if ($candidate)<x-ui.status-badge :status="$candidate['status']" :label="$candidate['status_label'] ?? null" />@endif
+                <x-ui.button size="sm" :href="$candidate ? route('my-applications.show', $candidate['id']) : route('my-applications.index')" icon-right="arrow-right">{{ $candidate ? __('Open application') : __('Start application') }}</x-ui.button>
+            </span>
+        </div>
+    @endif
+
     @if ($cards !== [] && $aiOn)
         @if ($explanation)
             <div class="mb-4 rounded-xl border border-violet-200 bg-violet-50/60 p-4 dark:border-violet-800 dark:bg-violet-950/30">

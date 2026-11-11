@@ -4,10 +4,12 @@ namespace Tests\Feature\Admissions;
 
 use App\Livewire\Admissions\Applications\Index as Desk;
 use App\Livewire\Admissions\Applications\Show as DeskShow;
+use App\Livewire\Admissions\Apply;
 use App\Livewire\Admissions\Cycles\Index as Cycles;
 use App\Livewire\Admissions\Cycles\Show as CycleShow;
 use App\Livewire\Admissions\MyApplications\Index as MyApplications;
 use App\Livewire\Admissions\MyApplications\Show as MyApplication;
+use App\Livewire\Auth\Login;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -254,5 +256,51 @@ class AdmissionsScreensTest extends TestCase
             ->call('acceptOffer');
 
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'a1/accept-offer'));
+    }
+
+    public function test_candidate_pays_the_admission_fee_online(): void
+    {
+        $this->signIn(['permissions' => [], 'roles' => ['applicant']]);
+        $paid = false;
+        Http::fake([
+            self::API.'me/applications/a1/pay' => function (Request $r) use (&$paid) {
+                if ($r['outcome'] === 'failure') {
+                    return Http::response($this->apiError('The payment was declined by the bank (simulated).', 'PAYMENT_FAILED'), 422);
+                }
+                $paid = true;
+
+                return Http::response(['data' => $this->application('admitted', ['register_no' => 'BIT26BECSE001'])]);
+            },
+            self::API.'me/applications/a1' => function () use (&$paid) {
+                return Http::response(['data' => $paid ? $this->application('admitted', ['register_no' => 'BIT26BECSE001']) : $this->application('offer_accepted')]);
+            },
+        ]);
+
+        Livewire::test(MyApplication::class, ['application' => 'a1'])
+            ->assertSee('Pay admission fee')->assertSee('85,000')
+            ->call('openPayment')
+            ->set('payMethod', 'card')
+            ->call('pay', 'failure')
+            ->assertSee('declined by the bank')
+            ->call('pay', 'success')
+            ->assertSee('BIT26BECSE001')
+            ->assertDontSee('Pay admission fee');
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'a1/pay') && $r['method'] === 'card' && $r['outcome'] === 'success');
+    }
+
+    public function test_public_apply_page_lists_open_programmes(): void
+    {
+        Http::fake([
+            self::API.'public/bit/admissions' => Http::response(['data' => ['institution' => ['code' => 'BIT', 'name' => 'Bangalore Institute of Technology', 'short_name' => 'BIT'], 'cycles' => [$this->cycle()]]]),
+            self::API.'public/nope/admissions' => Http::response($this->apiError('Not found.', 'NOT_FOUND'), 404),
+        ]);
+
+        Livewire::test(Apply::class, ['institution' => 'bit'])
+            ->assertSee('Bangalore Institute of Technology')->assertSee('B.E. Computer Science')->assertSee('48')->assertSee('Create candidate account');
+        Livewire::test(Apply::class, ['institution' => 'nope'])->assertSee('No college found');
+        Livewire::test(Apply::class)->set('code', 'BIT')->call('find')->assertRedirect(route('apply', 'bit'));
+        config(['campusos.institution_code' => 'BIT']);
+        Livewire::test(Login::class)->assertSee('See open programmes and apply')->assertSee(route('apply', 'bit'));
     }
 }

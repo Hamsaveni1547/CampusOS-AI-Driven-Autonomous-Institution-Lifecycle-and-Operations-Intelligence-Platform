@@ -4,6 +4,9 @@
             @canapi('students.records.import')
                 <x-ui.button variant="secondary" icon="upload" :href="route('imports.index', ['type' => 'students'])">{{ __('Import') }}</x-ui.button>
             @endcanapi
+            @canapi('students.records.update')
+                <x-ui.button variant="secondary" icon="id-card" wire:click="openUsn">{{ __('Add USNs') }}</x-ui.button>
+            @endcanapi
             @if ($canCreate)<x-ui.button icon="user-plus" wire:click="openCreate">{{ __('Add student') }}</x-ui.button>@endif
         </x-slot:actions>
     </x-ui.page-header>
@@ -78,4 +81,21 @@
             <x-ui.button type="submit" form="student-form" loading="create">{{ __('Add student') }}</x-ui.button>
         </x-slot:footer>
     </x-ui.drawer>
+
+    <x-ui.modal name="student-usn" :title="__('Add university numbers (USN)')" :description="__('Paste one student per line: register number, then the USN issued by the university. You can copy two columns from a spreadsheet.')" size="md">
+        <form wire:submit="saveUsn" id="student-usn-form">
+            <x-ui.textarea :label="__('Register number, USN')" wire:model="usnLines" rows="8" placeholder="BIT26BECSE001, 1BI26CS001" required />
+        </form>
+        @if ($usnResult)
+            <x-ui.alert class="mt-4" :tone="$usnResult['problems'] ? 'warning' : 'success'" :title="__(':n saved', ['n' => $usnResult['saved']])">
+                @foreach ($usnResult['problems'] as $problem)
+                    <span wire:key="usn-p-{{ $problem['row'] }}" class="block text-xs">{{ __('Line :n (:reg): :msg', ['n' => $problem['row'], 'reg' => $problem['register_no'], 'msg' => $problem['message']]) }}</span>
+                @endforeach
+            </x-ui.alert>
+        @endif
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'student-usn')">{{ __('Close') }}</x-ui.button>
+            <x-ui.button type="submit" form="student-usn-form" loading="saveUsn">{{ __('Save USNs') }}</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
 </div>

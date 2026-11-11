@@ -28,7 +28,12 @@
         <x-ui.button type="submit" block size="lg" loading="authenticate">{{ __('Sign in') }}</x-ui.button>
     </form>
 
-    <p class="mt-6 flex items-center justify-center gap-1.5 text-xs text-ink-subtle">
+    <p class="mt-6 text-center text-sm text-ink-muted">
+        {{ __('New applicant?') }}
+        <a href="{{ route('apply', config('campusos.institution_code') ? strtolower((string) config('campusos.institution_code')) : null) }}" class="font-medium text-primary hover:underline">{{ __('See open programmes and apply') }}</a>
+    </p>
+
+    <p class="mt-4 flex items-center justify-center gap-1.5 text-xs text-ink-subtle">
         <x-ui.icon name="shield-check" class="size-3.5" />
         {{ __('Protected by two-step verification for staff accounts.') }}
     </p>

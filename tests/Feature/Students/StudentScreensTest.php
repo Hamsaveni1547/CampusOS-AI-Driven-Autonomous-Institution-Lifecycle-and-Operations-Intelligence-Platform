@@ -69,6 +69,24 @@ class StudentScreensTest extends TestCase
         $this->signIn(['permissions' => ['identity.users.view'], 'roles' => ['student']])->get(route('students.index'))->assertForbidden();
     }
 
+    public function test_university_numbers_are_pasted_in_bulk(): void
+    {
+        Http::fake([
+            self::API.'students/university-numbers' => Http::response(['data' => ['saved' => 1, 'problems' => [['row' => 2, 'register_no' => 'NOPE', 'message' => 'No student with this register number.']]]]),
+            self::API.'students*' => Http::response(['data' => [$this->student()], 'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 25, 'total' => 1]]),
+        ]);
+
+        Livewire::test(Index::class)
+            ->assertSee('Add USNs')
+            ->call('openUsn')
+            ->call('saveUsn')->assertHasErrors('usnLines')
+            ->set('usnLines', "RVCE26BECSE001, 1rv26cs001\nNOPE\t1RV26CS002\n\n")
+            ->call('saveUsn')
+            ->assertSee('1 saved')->assertSee('No student with this register number.');
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'students/university-numbers') && $r['rows'] === [['register_no' => 'RVCE26BECSE001', 'university_no' => '1rv26cs001'], ['register_no' => 'NOPE', 'university_no' => '1RV26CS002']]);
+    }
+
     public function test_list_filters_and_add_student(): void
     {
         Http::fake([self::API.'students*' => fn (Request $r) => $r->method() === 'POST'

@@ -23,6 +23,7 @@
             <x-ui.card :title="__('Academic')">
                 <x-ui.description-list :items="[
                     __('Register number') => $student['register_no'],
+                    __('University no. (USN)') => $student['university_no'] ?? __('Not issued yet'),
                     __('Programme') => $student['programme']['name'] ?? null,
                     __('Department') => $student['department']['name'] ?? null,
                     __('Batch') => $student['batch']['name'] ?? null,

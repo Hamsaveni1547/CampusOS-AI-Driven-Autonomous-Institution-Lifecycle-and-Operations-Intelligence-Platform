@@ -64,7 +64,7 @@ class Show extends Component
     {
         $student = $this->student();
         $this->form = array_merge(
-            ['name' => $student['name'], 'mobile' => (string) $student['mobile'], 'category' => (string) $student['category'], 'admission_type' => $student['admission_type']],
+            ['name' => $student['name'], 'mobile' => (string) $student['mobile'], 'university_no' => (string) ($student['university_no'] ?? ''), 'category' => (string) $student['category'], 'admission_type' => $student['admission_type']],
             array_map(fn ($value) => (string) $value, $student['personal']),
         );
         $this->resetErrorBag();

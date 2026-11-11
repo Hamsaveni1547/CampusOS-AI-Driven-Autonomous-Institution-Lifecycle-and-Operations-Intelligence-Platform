@@ -30,6 +30,9 @@ class Show extends Component
 
     public string $reason = '';
 
+    /** Payment method on the simulated gateway: upi|card|netbanking */
+    public string $payMethod = 'upi';
+
     public function mount(string $application): void
     {
         $this->applicationId = $application;
@@ -144,7 +147,30 @@ class Show extends Component
 
     public function acceptOffer(): void
     {
-        $this->callApi(fn () => $this->api()->post('me/applications/'.$this->applicationId.'/accept-offer'), onSuccess: fn () => $this->toast('success', __('Offer accepted'), __('Pay the admission fee at the office to complete admission.')));
+        $this->callApi(fn () => $this->api()->post('me/applications/'.$this->applicationId.'/accept-offer'), onSuccess: fn () => $this->toast('success', __('Offer accepted'), __('Pay the admission fee online or at the office to complete admission.')));
+    }
+
+    public function openPayment(): void
+    {
+        $this->formError = null;
+        $this->dispatch('open-dialog', 'pay-admission-fee');
+    }
+
+    /**
+     * Simulated gateway: success confirms the admission (register number, student login); failure changes nothing.
+     */
+    public function pay(string $outcome): void
+    {
+        $this->validate(['payMethod' => 'required|in:upi,card,netbanking']);
+
+        $this->callApi(
+            fn () => $this->api()->post('me/applications/'.$this->applicationId.'/pay', ['method' => $this->payMethod, 'outcome' => $outcome === 'success' ? 'success' : 'failure']),
+            onSuccess: function (): void {
+                $this->dispatch('close-dialog', 'pay-admission-fee');
+                $this->toast('success', __('Admission confirmed'), __('Your account is now a student account.'));
+            },
+            toastErrors: false,
+        );
     }
 
     public function withdraw(): void

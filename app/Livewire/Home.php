@@ -46,8 +46,14 @@ class Home extends Component
         $cards = collect((array) ($api->withoutCache(fn () => $api->get('me/dashboard'))->data()['cards'] ?? []))
             ->map(fn (array $card): array => [...$card, 'url' => isset(self::LINKS[$card['link'] ?? '']) ? route(self::LINKS[$card['link']]) : null])->all();
 
+        // A candidate (applicant, not yet a student) sees their application number as their ID.
+        $candidate = $this->user()->hasAnyRole(['applicant']) && ! $this->user()->hasAnyRole(['student'])
+            ? (collect((array) $api->get('me/applications')->data())->first() ?? [])
+            : null;
+
         return view('livewire.home', [
             'cards' => $cards,
+            'candidate' => $candidate,
             'aiOn' => app(AiFeatures::class)->on('insights'),
             'term' => $context['term'] ?? null,
             'year' => $context['academic_year'] ?? null,
