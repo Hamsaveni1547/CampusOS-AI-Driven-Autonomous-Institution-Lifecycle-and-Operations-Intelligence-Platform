@@ -3,7 +3,7 @@
     <x-admissions.application-details :application="$application" :quotas="$quotas" :categories="$categories" />
     Slot "documentActions" receives nothing; use the $document variable inside with @scope-like loops in the caller instead.
 --}}
-@props(['application', 'quotas' => [], 'categories' => [], 'reviewable' => false])
+@props(['application', 'quotas' => [], 'categories' => [], 'reviewable' => false, 'aiRead' => false])
 @php
     $personal = $application['personal'] ?? [];
     $guardian = $application['guardian'] ?? [];
@@ -58,6 +58,9 @@
                     @endif
                 </div>
                 @if ($document)<x-ui.status-badge :status="$document['status']" size="sm" />@endif
+                @if ($reviewable && $aiRead && $document)
+                    <x-ai.button wire:click="readDocument('{{ $document['id'] }}')" loading="readDocument('{{ $document['id'] }}')">{{ __('Read with AI') }}</x-ai.button>
+                @endif
                 @if ($reviewable && $document && $document['status'] !== 'verified')
                     <x-ui.button size="sm" variant="secondary" icon="check" wire:click="reviewDocument('{{ $document['id'] }}', true)">{{ __('Verify') }}</x-ui.button>
                     <x-ui.button size="sm" variant="ghost" icon="x" wire:click="askRejectDocument('{{ $document['id'] }}')">{{ __('Reject') }}</x-ui.button>

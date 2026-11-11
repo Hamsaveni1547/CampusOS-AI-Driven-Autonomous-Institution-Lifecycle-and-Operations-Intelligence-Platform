@@ -3,6 +3,7 @@
 namespace App\Livewire\Admissions\Applications;
 
 use App\Livewire\Concerns\InteractsWithApi;
+use App\Support\AiFeatures;
 use App\Support\Lookups;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -23,6 +24,9 @@ class Show extends Component
     public string $remarks = '';
 
     public ?string $rejectDocumentId = null;
+
+    /** @var array<string, mixed>|null last AI reading of a document */
+    public ?array $aiCheck = null;
 
     /** @var array<string, string> */
     public array $fee = ['amount' => '', 'reference' => ''];
@@ -47,6 +51,17 @@ class Show extends Component
                 $this->toast('success', $verified ? __('Document verified') : __('Document rejected'));
             },
         );
+    }
+
+    /**
+     * Ask AI to read the document and compare it with the form.
+     */
+    public function readDocument(string $documentId): void
+    {
+        $this->callApi(fn () => $this->api()->post('ai/'.$this->path('documents/'.$documentId.'/read')), onSuccess: function ($response): void {
+            $this->aiCheck = (array) $response->data();
+            $this->dispatch('open-dialog', 'ai-document');
+        });
     }
 
     public function askRejectDocument(string $documentId): void
@@ -135,6 +150,7 @@ class Show extends Component
             'application' => $application,
             'quotas' => $lookups->admissionOptions('quotas'),
             'categories' => $lookups->admissionOptions('categories'),
+            'aiRead' => app(AiFeatures::class)->on('documents'),
             'can' => [
                 'verify' => $this->can('admissions.applications.verify') && in_array($status, ['submitted', 'verified'], true),
                 'complete' => $this->can('admissions.applications.verify') && $status === 'submitted' && $allVerified,

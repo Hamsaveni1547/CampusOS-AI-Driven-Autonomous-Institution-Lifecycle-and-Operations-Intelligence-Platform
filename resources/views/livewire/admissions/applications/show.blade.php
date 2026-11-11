@@ -34,7 +34,45 @@
         <x-ui.alert class="mb-6" tone="success">{{ __('Admitted on :date. Fee ₹:amount, receipt :ref.', ['date' => \App\Support\Format::date($application['admitted_at']), 'amount' => \App\Support\Format::number($application['fee_amount']), 'ref' => $application['fee_reference']]) }}</x-ui.alert>
     @endif
 
-    <x-admissions.application-details :application="$application" :quotas="$quotas" :categories="$categories" :reviewable="$can['verify']" />
+    <x-admissions.application-details :application="$application" :quotas="$quotas" :categories="$categories" :reviewable="$can['verify']" :ai-read="$aiRead" />
+
+    <x-ui.modal name="ai-document" :title="__('AI reading')" :description="__('What the document says compared with the form. Always look at the document before deciding.')" size="lg">
+        @if ($aiCheck)
+            <div class="mb-4 flex flex-wrap items-center gap-2">
+                <x-ui.badge>{{ \App\Support\Format::label($aiCheck['kind']) }}</x-ui.badge>
+                @if (! $aiCheck['legible'])<x-ui.badge tone="warning">{{ __('Hard to read') }}</x-ui.badge>@endif
+                @if ($aiCheck['mismatches'] > 0)
+                    <x-ui.badge tone="danger">{{ trans_choice(':n mismatch|:n mismatches', $aiCheck['mismatches'], ['n' => $aiCheck['mismatches']]) }}</x-ui.badge>
+                @else
+                    <x-ui.badge tone="success">{{ __('Matches the form') }}</x-ui.badge>
+                @endif
+            </div>
+            <div class="overflow-x-auto rounded-lg border border-line">
+                <table class="w-full text-sm">
+                    <thead class="bg-surface-muted text-left text-xs text-ink-muted">
+                        <tr><th class="px-3 py-2">{{ __('Field') }}</th><th class="px-3 py-2">{{ __('Typed in form') }}</th><th class="px-3 py-2">{{ __('Read from document') }}</th><th class="px-3 py-2"><span class="sr-only">{{ __('Result') }}</span></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($aiCheck['fields'] as $row)
+                            <tr wire:key="ai-f-{{ $row['field'] }}" @class(['border-t border-line', 'bg-rose-50 dark:bg-rose-950/30' => $row['match'] === false])>
+                                <td class="px-3 py-2 font-medium text-ink">{{ __($row['label']) }}</td>
+                                <td class="px-3 py-2 text-ink-muted">{{ $row['typed'] ?? '—' }}</td>
+                                <td class="px-3 py-2 text-ink">{{ $row['read'] ?? '—' }}</td>
+                                <td class="px-3 py-2">
+                                    @if ($row['match'] === true)<x-ui.icon name="circle-check" class="size-4 text-success" /><span class="sr-only">{{ __('Matches') }}</span>
+                                    @elseif ($row['match'] === false)<span class="text-xs font-medium text-danger">{{ __('Differs') }}</span>@endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            @if ($aiCheck['notes'])<p class="mt-3 text-sm text-ink-muted">{{ $aiCheck['notes'] }}</p>@endif
+        @endif
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'ai-document')">{{ __('Close') }}</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
 
     @foreach ($decisions as $action => $decision)
         <x-ui.modal :name="'decision-'.$action" :title="$decision['title']" size="sm">

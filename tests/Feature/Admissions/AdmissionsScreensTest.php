@@ -164,6 +164,23 @@ class AdmissionsScreensTest extends TestCase
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'a1/confirm') && $r['fee_amount'] === 85000.0 && $r['fee_reference'] === 'RCPT-9');
     }
 
+    public function test_ai_reading_shows_typed_versus_read_with_mismatches(): void
+    {
+        Http::fake([
+            self::API.'ai/status' => Http::response(['data' => ['configured' => true, 'documents' => true]]),
+            self::API.'ai/applications/a1/documents/d1/read' => Http::response(['data' => ['document_type' => 'marks_card', 'kind' => 'marks_card', 'legible' => true, 'notes' => 'Clear scan.', 'mismatches' => 1, 'fields' => [
+                ['field' => 'name', 'label' => 'Name', 'typed' => 'Meera Nair', 'read' => 'NAIR MEERA', 'match' => true],
+                ['field' => 'percentage', 'label' => 'Percentage', 'typed' => '82.5', 'read' => '78.2', 'match' => false],
+            ]]]),
+            self::API.'applications/a1' => Http::response(['data' => $this->application('submitted')]),
+        ]);
+
+        Livewire::test(DeskShow::class, ['application' => 'a1'])
+            ->assertSee('Read with AI')
+            ->call('readDocument', 'd1')
+            ->assertSee('NAIR MEERA')->assertSee('78.2')->assertSee('1 mismatch')->assertSee('Differs')->assertSee('Clear scan.');
+    }
+
     public function test_corrections_and_rejections_need_remarks(): void
     {
         Http::fake([
