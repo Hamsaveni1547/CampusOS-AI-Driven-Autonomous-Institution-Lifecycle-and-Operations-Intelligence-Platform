@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Livewire\Concerns\InteractsWithApi;
+use App\Support\AiFeatures;
 use App\Support\Navigation;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -27,6 +28,14 @@ class Home extends Component
         'library-desk' => 'library.desk', 'maintenance' => 'maintenance.index',
     ];
 
+    /** @var array{language: string, summary: string, suggestion: string, focus: string}|null AI explanation of the cards */
+    public ?array $explanation = null;
+
+    public function explain(string $language = 'en'): void
+    {
+        $this->callApi(fn () => $this->api()->get('ai/dashboard/explain', ['language' => $language]), onSuccess: fn ($response) => $this->explanation = (array) $response->data());
+    }
+
     public function render(): View
     {
         $api = $this->api();
@@ -39,6 +48,7 @@ class Home extends Component
 
         return view('livewire.home', [
             'cards' => $cards,
+            'aiOn' => app(AiFeatures::class)->on('insights'),
             'term' => $context['term'] ?? null,
             'year' => $context['academic_year'] ?? null,
             'notifications' => array_slice($notifications, 0, 5),

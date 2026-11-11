@@ -87,6 +87,24 @@ class AnnouncementAndReportScreensTest extends TestCase
 
         Livewire::test(Index::class)->assertSee('Fee collection');
         Livewire::test(ReportShow::class, ['key' => 'fee-collection'])->assertSee('R-0001')->assertSee('₹45,000.00')->call('download')->assertFileDownloaded('fee-collection-'.now()->format('Y-m-d').'.csv');
-        Livewire::test(Home::class)->assertSee('Collected this month')->assertSee('₹125,000', false);
+        Livewire::test(Home::class)->assertSee('Collected this month')->assertSee('₹125,000', false)->assertDontSee('Explain these numbers');
+    }
+
+    public function test_home_explains_the_numbers_in_english_and_kannada(): void
+    {
+        $this->signIn(['permissions' => ['finance.reports.view'], 'roles' => ['finance_officer']]);
+        $this->fakeShell([
+            self::API.'ai/status' => Http::response(['data' => ['configured' => true, 'insights' => true]]),
+            self::API.'ai/dashboard/explain*' => fn (Request $r) => Http::response(['data' => str_contains($r->url(), 'language=kn')
+                ? ['language' => 'kn', 'summary' => 'ಈ ತಿಂಗಳು ಸಂಗ್ರಹ ಉತ್ತಮವಾಗಿದೆ.', 'suggestion' => '', 'focus' => '']
+                : ['language' => 'en', 'summary' => 'Collections are healthy this month.', 'suggestion' => 'Send reminders for pending fees.', 'focus' => 'Collected this month']]),
+            self::API.'me/dashboard' => Http::response(['data' => ['cards' => [['key' => 'collected', 'label' => 'Collected this month', 'value' => 125000, 'format' => 'money', 'tone' => 'success', 'hint' => null, 'link' => 'reports']]]]),
+        ]);
+
+        Livewire::test(Home::class)
+            ->call('explain')
+            ->assertSee('Collections are healthy this month.')->assertSee('Send reminders for pending fees.')
+            ->call('explain', 'kn')
+            ->assertSee('ಈ ತಿಂಗಳು ಸಂಗ್ರಹ ಉತ್ತಮವಾಗಿದೆ.');
     }
 }
