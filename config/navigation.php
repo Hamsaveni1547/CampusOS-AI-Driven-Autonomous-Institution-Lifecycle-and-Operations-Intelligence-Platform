@@ -55,6 +55,7 @@ return [
             ['label' => 'Give feedback', 'route' => 'my-surveys.index', 'icon' => 'message-square-heart', 'roles' => ['student', 'faculty', 'staff'], 'keywords' => 'survey course feedback'],
             ['label' => 'My feedback', 'route' => 'teaching-feedback.show', 'icon' => 'star', 'roles' => ['faculty'], 'keywords' => 'student feedback ratings'],
             ['label' => 'Feedback surveys', 'route' => 'surveys.index', 'icon' => 'clipboard-list', 'permissions' => ['feedback.surveys.manage', 'feedback.results.view'], 'keywords' => 'survey results'],
+            ['label' => 'Feedback mood', 'route' => 'feedback.mood', 'icon' => 'smile', 'permissions' => ['feedback.results.view'], 'keywords' => 'ai sentiment nlp mood topics comments kannada'],
             ['label' => 'My complaints', 'route' => 'my-complaints.index', 'icon' => 'megaphone', 'roles' => ['student', 'faculty', 'staff'], 'keywords' => 'grievance complaint'],
             ['label' => 'Complaints', 'route' => 'complaints.index', 'icon' => 'megaphone', 'permissions' => ['feedback.complaints.handle', 'feedback.complaints.restricted'], 'keywords' => 'grievance redressal'],
             ['label' => 'My mentees', 'route' => 'my-mentees.index', 'icon' => 'heart-handshake', 'permissions' => ['mentoring.mentor'], 'hidden_for' => ['institution_admin'], 'keywords' => 'mentor counselling at risk'],

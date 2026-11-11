@@ -14,6 +14,7 @@ use App\Livewire\Account\StaffProfile;
 use App\Livewire\Admin;
 use App\Livewire\Admissions;
 use App\Livewire\Ai\Assistant;
+use App\Livewire\Ai\TextInsights;
 use App\Livewire\Ai\Usage;
 use App\Livewire\Announcements\Feed;
 use App\Livewire\Announcements\Manage;
@@ -197,6 +198,7 @@ Route::middleware(['campus.auth'])->group(function (): void {
 
         // Feedback and complaints (complaint pages check access in the API)
         Route::livewire('surveys', Feedback\Surveys::class)->middleware('permission:feedback.surveys.manage,feedback.results.view')->name('surveys.index');
+        Route::livewire('feedback-mood', TextInsights::class)->middleware('permission:feedback.results.view')->name('feedback.mood');
         Route::livewire('surveys/{survey}/results', Feedback\SurveyResults::class)->middleware('permission:feedback.results.view')->name('surveys.results');
         Route::livewire('give-feedback', Feedback\MySurveys::class)->name('my-surveys.index');
         Route::livewire('my-feedback', Feedback\TeachingFeedback::class)->name('teaching-feedback.show');
