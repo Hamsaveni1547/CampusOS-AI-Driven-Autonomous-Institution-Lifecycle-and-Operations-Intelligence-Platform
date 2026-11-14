@@ -2,7 +2,7 @@
 <div>
     <x-ui.page-header :title="$m['name']" :description="$m['register_no'].' · '.($m['programme'] ?? '').' · '.($m['section'] ?? '')" :back="route('my-mentees.index')" :back-label="__('My mentees')">
         <x-slot:meta>@foreach ($m['flags'] as $f)<x-ui.badge wire:key="fl-{{ $loop->index }}" size="sm" tone="warning">{{ $f }}</x-ui.badge>@endforeach</x-slot:meta>
-        <x-slot:actions><x-ui.button variant="secondary" icon="flag" wire:click="openConcern">{{ __('Raise concern') }}</x-ui.button></x-slot:actions>
+        <x-slot:actions>@canapi('learning.insights.view')<x-ui.button variant="secondary" icon="target" :href="route('learning.student', $studentId)">{{ __('Learning pathway') }}</x-ui.button>@endcanapi<x-ui.button variant="secondary" icon="flag" wire:click="openConcern">{{ __('Raise concern') }}</x-ui.button></x-slot:actions>
     </x-ui.page-header>
 
     <div class="mb-6 grid gap-4 sm:grid-cols-3">

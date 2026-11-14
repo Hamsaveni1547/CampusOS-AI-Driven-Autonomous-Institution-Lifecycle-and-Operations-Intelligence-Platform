@@ -38,6 +38,9 @@ use App\Livewire\Feedback;
 use App\Livewire\Fees;
 use App\Livewire\Home;
 use App\Livewire\Hr;
+use App\Livewire\Learning\ClassLearning;
+use App\Livewire\Learning\MyLearning;
+use App\Livewire\Learning\StudentLearning;
 use App\Livewire\Leave;
 use App\Livewire\Library;
 use App\Livewire\Mentoring\Allocation;
@@ -214,6 +217,9 @@ Route::middleware(['campus.auth'])->group(function (): void {
         Route::livewire('mentoring', Allocation::class)->middleware('permission:mentoring.allocate,mentoring.reports.view')->name('mentoring.allocation');
         Route::livewire('my-mentees', MyMentees::class)->middleware('permission:mentoring.mentor')->name('my-mentees.index');
         Route::livewire('mentees/{student}', MenteeShow::class)->name('mentees.show');
+        Route::livewire('my-learning', MyLearning::class)->middleware('permission:learning.pathway.use')->name('learning.mine');
+        Route::livewire('learning/classes/{class}', ClassLearning::class)->middleware('permission:learning.insights.view')->name('learning.class');
+        Route::livewire('learning/students/{student}', StudentLearning::class)->middleware('permission:learning.insights.view')->name('learning.student');
         Route::livewire('my-mentor', MyMentor::class)->name('my-mentor.show');
 
         // Library (the catalogue is open to every signed-in member)

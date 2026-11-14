@@ -2,6 +2,7 @@
     <x-ui.page-header :title="$sheet['class']['course']['code'].' · '.$sheet['class']['course']['title']" :description="$sheet['class']['section'].' · '.__('Internal assessment')" :back="route('classes.show', $sheet['class']['id'])" :back-label="__('Class')">
         <x-slot:meta><x-ui.status-badge :status="$sheet['status']" /></x-slot:meta>
         <x-slot:actions>
+            @canapi('learning.insights.view')<x-ui.button variant="secondary" icon="target" :href="route('learning.class', $sheet['class']['id'])">{{ __('Learning insights') }}</x-ui.button>@endcanapi
             <x-ui.button variant="secondary" icon="file-text" :href="route('assessment.assignments', $sheet['class']['id'])">{{ __('Assignments') }}</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>

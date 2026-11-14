@@ -37,6 +37,7 @@ return [
             ['label' => 'My assignments', 'route' => 'my-assignments.index', 'icon' => 'file-text', 'roles' => ['student'], 'keywords' => 'homework submit'],
             ['label' => 'Internal marks approval', 'route' => 'assessment.approvals', 'icon' => 'clipboard-check', 'permissions' => ['assessment.marks.verify', 'assessment.marks.lock', 'assessment.corrections.approve'], 'keywords' => 'verify lock marks corrections'],
             ['label' => 'My exams', 'route' => 'my-exams.index', 'icon' => 'file-check', 'roles' => ['student'], 'keywords' => 'hall ticket backlog supplementary'],
+            ['label' => 'My learning', 'route' => 'learning.mine', 'icon' => 'graduation-cap', 'roles' => ['student'], 'permissions' => ['learning.pathway.use'], 'keywords' => 'learning pathway study plan quiz career outcomes co'],
             ['label' => 'My results', 'route' => 'my-results.show', 'icon' => 'award', 'roles' => ['student'], 'keywords' => 'grades sgpa cgpa revaluation'],
             ['label' => 'Examinations', 'route' => 'exam-cycles.index', 'icon' => 'file-check', 'permissions' => ['exams.cycles.manage', 'exams.reports.view', 'exams.evaluation.enter', 'exams.results.process', 'exams.results.verify', 'exams.results.publish'], 'keywords' => 'exam timetable eligibility marks results'],
             ['label' => 'Question bank', 'route' => 'question-bank.index', 'icon' => 'file-question', 'permissions' => ['qbank.questions.contribute', 'qbank.questions.manage', 'qbank.papers.set', 'qbank.papers.review'], 'keywords' => 'questions bloom difficulty'],
