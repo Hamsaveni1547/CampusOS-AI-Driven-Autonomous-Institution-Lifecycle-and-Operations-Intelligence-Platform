@@ -19,22 +19,20 @@
     </div>
 
     @if ($tab === 'risk' && $insights)
-        <x-ui.card class="mb-6 border-violet-300 dark:border-violet-700" :title="__('What the list shows')">
-            <x-slot:actions><x-ui.button size="sm" variant="ghost" icon="x" wire:click="$set('insights', null)"><span class="sr-only">{{ __('Close') }}</span></x-ui.button></x-slot:actions>
-            <div class="mb-4 flex flex-wrap gap-2">
+        <x-ai.result class="mb-6" :title="__('What the list shows')" close="$set('insights', null)" :note="__('Written by AI from counts and reasons only; no student names were shared.')">
+            <div class="mb-3 flex flex-wrap gap-2">
                 <x-ui.badge tone="danger">{{ __(':n high', ['n' => $insights['counts']['high']]) }}</x-ui.badge>
                 <x-ui.badge tone="warning">{{ __(':n medium', ['n' => $insights['counts']['medium']]) }}</x-ui.badge>
                 <x-ui.badge>{{ __(':n low', ['n' => $insights['counts']['low']]) }}</x-ui.badge>
                 @foreach ($insights['reasons'] as $reason => $count)<x-ui.badge wire:key="ir-{{ $loop->index }}" size="sm" tone="info">{{ __($reason) }}: {{ $count }}</x-ui.badge>@endforeach
             </div>
-            <p class="text-sm text-ink">{{ $insights['summary'] }}</p>
+            <p>{{ $insights['summary'] }}</p>
             @if ($insights['actions'])
-                <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-ink">
+                <ul class="mt-3 list-disc space-y-1 pl-5">
                     @foreach ($insights['actions'] as $action)<li wire:key="ia-{{ $loop->index }}">{{ $action }}</li>@endforeach
                 </ul>
             @endif
-            <p class="mt-3 text-xs text-ink-subtle">{{ __('Written by AI from counts and reasons only; no student names were shared.') }}</p>
-        </x-ui.card>
+        </x-ai.result>
     @endif
 
     @if ($tab === 'allocation')

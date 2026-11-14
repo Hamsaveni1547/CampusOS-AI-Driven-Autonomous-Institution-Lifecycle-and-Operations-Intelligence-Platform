@@ -3,8 +3,6 @@
         <x-slot:meta><x-ui.status-badge :status="$paper['status']" /></x-slot:meta>
         <x-slot:actions>
             @if ($paper['can']['view'])
-                <x-ui.button variant="secondary" icon="printer" :href="route('documents.pdf', ['type' => 'question-paper', 'id' => $paper['id']])" target="_blank">{{ __('Print paper') }}</x-ui.button>
-                <x-ui.button variant="secondary" icon="key-round" :href="route('documents.pdf', ['type' => 'answer-key', 'id' => $paper['id']])" target="_blank">{{ __('Answer key') }}</x-ui.button>
                 <x-ui.button variant="secondary" :icon="$showContent ? 'eye-off' : 'eye'" wire:click="$toggle('showContent')">{{ $showContent ? __('Hide paper') : __('Open paper') }}</x-ui.button>
             @endif
             @if ($paper['can']['submit'])<x-ui.button icon="send" wire:click="step('submit')">{{ __('Submit for review') }}</x-ui.button>@endif
@@ -13,8 +11,14 @@
                 <x-ui.button variant="ghost" x-on:click="$dispatch('open-dialog', 'return-paper')">{{ __('Send back') }}</x-ui.button>
             @endif
             @if ($paper['can']['seal'])<x-ui.button icon="lock" wire:click="step('seal')" wire:confirm="{{ __('Seal this paper? It will be encrypted and cannot change.') }}">{{ __('Seal') }}</x-ui.button>@endif
-            @if ($paper['can']['delete'])<x-ui.button variant="ghost" icon="trash-2" wire:click="delete" wire:confirm="{{ __('Delete this draft paper?') }}">{{ __('Delete') }}</x-ui.button>@endif
         </x-slot:actions>
+        <x-slot:more>
+            @if ($paper['can']['view'])
+                <x-ui.dropdown-item icon="printer" :href="route('documents.pdf', ['type' => 'question-paper', 'id' => $paper['id']])" target="_blank">{{ __('Print paper') }}</x-ui.dropdown-item>
+                <x-ui.dropdown-item icon="key-round" :href="route('documents.pdf', ['type' => 'answer-key', 'id' => $paper['id']])" target="_blank">{{ __('Answer key') }}</x-ui.dropdown-item>
+            @endif
+            @if ($paper['can']['delete'])<x-ui.dropdown-item icon="trash-2" tone="danger" wire:click="delete" wire:confirm="{{ __('Delete this draft paper?') }}">{{ __('Delete') }}</x-ui.dropdown-item>@endif
+        </x-slot:more>
     </x-ui.page-header>
 
     @if ($paper['remarks'] && $paper['status'] === 'draft')

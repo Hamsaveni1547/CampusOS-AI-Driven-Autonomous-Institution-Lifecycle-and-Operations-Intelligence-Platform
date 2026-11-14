@@ -64,18 +64,11 @@
 
     @if ($cards !== [] && $aiOn)
         @if ($explanation)
-            <div class="mb-4 rounded-xl border border-violet-200 bg-violet-50/60 p-4 dark:border-violet-800 dark:bg-violet-950/30">
-                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <p class="flex items-center gap-1.5 text-sm font-medium text-violet-800 dark:text-violet-300"><x-ui.icon name="sparkles" class="size-4" />{{ __('Your numbers today') }}</p>
-                    <span class="flex gap-1">
-                        <x-ai.button wire:click="explain('{{ $explanation['language'] === 'kn' ? 'en' : 'kn' }}')" loading="explain">{{ $explanation['language'] === 'kn' ? 'English' : 'ಕನ್ನಡ' }}</x-ai.button>
-                        <x-ui.button size="sm" variant="ghost" icon="x" wire:click="$set('explanation', null)"><span class="sr-only">{{ __('Close') }}</span></x-ui.button>
-                    </span>
-                </div>
-                <p class="text-sm text-ink">{{ $explanation['summary'] }}</p>
-                @if ($explanation['suggestion'])<p class="mt-2 text-sm text-ink"><span class="font-medium">{{ __('Suggestion:') }}</span> {{ $explanation['suggestion'] }}</p>@endif
-                <p class="mt-2 text-xs text-ink-subtle">{{ __('Written by AI from the figures below. Check before acting.') }}</p>
-            </div>
+            <x-ai.result class="mb-4" :title="__('Your numbers today')" close="$set('explanation', null)" :note="__('Written by AI from the figures below. Check before acting.')">
+                <x-slot:tools><x-ai.button wire:click="explain('{{ $explanation['language'] === 'kn' ? 'en' : 'kn' }}')" loading="explain">{{ $explanation['language'] === 'kn' ? 'English' : 'ಕನ್ನಡ' }}</x-ai.button></x-slot:tools>
+                <p>{{ $explanation['summary'] }}</p>
+                @if ($explanation['suggestion'])<p class="mt-2"><span class="font-medium">{{ __('Suggestion:') }}</span> {{ $explanation['suggestion'] }}</p>@endif
+            </x-ai.result>
         @else
             <div class="mb-3 flex justify-end">
                 <x-ai.button size="md" wire:click="explain" loading="explain">{{ __('Explain these numbers') }}</x-ai.button>

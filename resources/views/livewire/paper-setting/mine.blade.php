@@ -1,7 +1,7 @@
 @php($editable = $d['status'] === 'open' && $d['my_status'] !== 'submitted')
 <div>
     <x-ui.page-header :title="$d['title']" :description="$d['course']['code'].' '.$d['course']['title'].' · '.__('due :d', ['d' => \App\Support\Format::date($d['deadline'])])" :back="route('paper-setting.index')" :back-label="__('Paper setting')">
-        <x-slot:meta><x-ui.badge :tone="$d['my_status'] === 'submitted' ? 'success' : 'warning'">{{ \App\Support\Format::label($d['my_status']) }}</x-ui.badge></x-slot:meta>
+        <x-slot:meta><x-ui.status-badge :status="$d['my_status']" /></x-slot:meta>
         @if ($editable)
             <x-slot:actions>
                 <x-ui.button variant="secondary" icon="plus" wire:click="open">{{ __('Add question') }}</x-ui.button>
@@ -52,22 +52,28 @@
     </div>
 
     <x-ui.modal name="setter-question" :title="($form['id'] ?? null) ? __('Edit question') : __('Add question')" size="lg">
-        <form wire:submit="save" id="setter-question-form" class="grid gap-4 sm:grid-cols-4">
-            <x-ui.textarea :label="__('Question')" wire:model="form.text" rows="4" required class="sm:col-span-4" />
-            <x-ui.input type="number" min="1" :label="__('Unit')" wire:model="form.unit" required />
-            <x-ui.select :label="__('Type')" wire:model.live="form.type" :options="$types" required />
-            <x-ui.input type="number" step="0.5" min="0.5" :label="__('Marks')" wire:model="form.marks" required />
-            <x-ui.input :label="__('CO')" wire:model="form.co_code" placeholder="CO1" optional />
-            <x-ui.select :label="__('Bloom level')" wire:model="form.bloom_level" :options="$blooms" optional />
-            <x-ui.select :label="__('Difficulty')" wire:model="form.difficulty" :options="$difficulties" required />
-            <x-ui.select :label="__('Weightage')" wire:model="form.weightage" :options="[1 => '1 · '.__('low'), 2 => '2', 3 => '3', 4 => '4', 5 => '5 · '.__('must ask')]" optional class="sm:col-span-2" />
-            @if (($form['type'] ?? '') === 'mcq')
-                <div class="grid gap-2 sm:col-span-4 sm:grid-cols-2">
-                    @foreach (range(0, 3) as $i)<x-ui.input wire:key="mo-{{ $i }}" :label="__('Option :n', ['n' => $i + 1])" wire:model="form.options.{{ $i }}" />@endforeach
-                </div>
-            @endif
-            <x-ui.textarea :label="__('Expected answer / scheme')" wire:model="form.answer" rows="2" optional class="sm:col-span-4" />
-            @if ($formError)<x-ui.alert tone="danger" class="sm:col-span-4">{{ $formError }}</x-ui.alert>@endif
+        <form wire:submit="save" id="setter-question-form" class="space-y-5">
+            <x-ui.fieldset :legend="__('Question')" columns="1">
+                <x-ui.textarea :label="__('Question')" wire:model="form.text" rows="4" required />
+                @if (($form['type'] ?? '') === 'mcq')
+                    <div class="grid gap-2 sm:grid-cols-2">
+                        @foreach (range(0, 3) as $i)<x-ui.input wire:key="mo-{{ $i }}" :label="__('Option :n', ['n' => $i + 1])" wire:model="form.options.{{ $i }}" />@endforeach
+                    </div>
+                @endif
+            </x-ui.fieldset>
+            <x-ui.fieldset :legend="__('Where it fits')" :description="__('Used to match the paper pattern and balance units and outcomes.')" columns="4">
+                <x-ui.input type="number" min="1" :label="__('Unit')" wire:model="form.unit" required />
+                <x-ui.select :label="__('Type')" wire:model.live="form.type" :options="$types" required />
+                <x-ui.input type="number" step="0.5" min="0.5" :label="__('Marks')" wire:model="form.marks" required />
+                <x-ui.input :label="__('CO')" wire:model="form.co_code" placeholder="CO1" optional />
+                <x-ui.select :label="__('Bloom level')" wire:model="form.bloom_level" :options="$blooms" optional />
+                <x-ui.select :label="__('Difficulty')" wire:model="form.difficulty" :options="$difficulties" required />
+                <x-ui.select :label="__('Weightage')" wire:model="form.weightage" :options="[1 => '1 · '.__('low'), 2 => '2', 3 => '3', 4 => '4', 5 => '5 · '.__('must ask')]" optional class="sm:col-span-2" />
+            </x-ui.fieldset>
+            <x-ui.fieldset :legend="__('Answer')" columns="1">
+                <x-ui.textarea :label="__('Expected answer / scheme')" wire:model="form.answer" rows="2" optional />
+            </x-ui.fieldset>
+            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'setter-question')">{{ __('Cancel') }}</x-ui.button>

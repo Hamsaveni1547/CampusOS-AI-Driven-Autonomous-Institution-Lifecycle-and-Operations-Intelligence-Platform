@@ -1,5 +1,4 @@
 @php
-    $tones = ['invited' => 'warning', 'in_progress' => 'info', 'submitted' => 'success'];
     $submitted = collect($d['setters'])->where('status', 'submitted')->count();
     $canBuild = $d['status'] === 'open' && $submitted >= $d['min_submissions'];
     $units = collect($d['papers'])->flatMap(fn ($p) => array_keys($p['stats']['units']))->unique()->sort()->values();
@@ -7,7 +6,7 @@
 @endphp
 <div>
     <x-ui.page-header :title="$d['title']" :description="$d['course']['code'].' '.$d['course']['title'].' · '.$d['blueprint']['name'].' · '.__('due :d', ['d' => \App\Support\Format::date($d['deadline'])])" :back="route('paper-setting.index')" :back-label="__('Paper setting')">
-        <x-slot:meta><x-ui.badge :tone="$d['status'] === 'finalised' ? 'success' : 'info'">{{ \App\Support\Format::label($d['status']) }}</x-ui.badge></x-slot:meta>
+        <x-slot:meta><x-ui.status-badge :status="$d['status']" /></x-slot:meta>
         @if ($d['status'] === 'open')
             <x-slot:actions>
                 <x-ui.button variant="secondary" icon="list-checks" wire:click="openManual" :disabled="! $canBuild">{{ __('Pick by hand') }}</x-ui.button>
@@ -27,7 +26,7 @@
                     <span><span class="font-medium text-ink">{{ $s['name'] }}</span><span class="block text-xs text-ink-muted">{{ trans_choice(':n question|:n questions', $s['questions'], ['n' => $s['questions']]) }}@if ($s['submitted_at']) · {{ __('submitted :d', ['d' => \App\Support\Format::date($s['submitted_at'])]) }}@endif</span></span>
                     <span class="flex flex-wrap items-center gap-1.5">
                         @foreach ($s['coverage']['sections'] as $c)<x-ui.badge wire:key="bsc-{{ $s['id'] }}-{{ $loop->index }}" size="sm" :tone="$c['ok'] ? 'success' : 'neutral'">{{ $c['name'] }} {{ $c['available'] }}/{{ $c['needed'] }}</x-ui.badge>@endforeach
-                        <x-ui.badge size="sm" :tone="$tones[$s['status']] ?? 'neutral'">{{ \App\Support\Format::label($s['status']) }}</x-ui.badge>
+                        <x-ui.status-badge size="sm" :status="$s['status']" />
                     </span>
                 </div>
             @endforeach

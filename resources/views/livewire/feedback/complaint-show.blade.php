@@ -7,20 +7,18 @@
     </x-ui.page-header>
 
     @if ($c['can_handle'] && app(\App\Support\AiFeatures::class)->on('complaints'))
-        <div class="mb-6 rounded-lg border border-violet-200 bg-violet-50/60 p-4 dark:border-violet-800 dark:bg-violet-950/30">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="flex items-center gap-1.5 text-sm font-medium text-violet-800 dark:text-violet-300"><x-ui.icon name="sparkles" class="size-4" />{{ __('AI triage') }}</span>
-                <x-ai.button wire:click="aiTriage" loading="aiTriage">{{ $triage ? __('Refresh') : __('Summarise and suggest next step') }}</x-ai.button>
-            </div>
+        <x-ai.result class="mb-6" :title="__('AI triage')" :note="$triage ? __('AI suggestion only. The complainant’s name is never sent to AI.') : false">
+            <x-slot:tools><x-ai.button wire:click="aiTriage" loading="aiTriage">{{ $triage ? __('Refresh') : __('Summarise and suggest next step') }}</x-ai.button></x-slot:tools>
             @if ($triage)
-                <div class="mt-3 grid gap-3 text-sm sm:grid-cols-3">
-                    <div class="sm:col-span-2"><p class="text-xs font-medium uppercase text-ink-subtle">{{ __('Summary') }}</p><p class="text-ink">{{ $triage['summary'] }}</p></div>
-                    <div><p class="text-xs font-medium uppercase text-ink-subtle">{{ __('Urgency') }}</p><x-ui.badge :tone="['high' => 'danger', 'medium' => 'warning'][$triage['urgency']] ?? 'neutral'">{{ \App\Support\Format::label($triage['urgency']) }}</x-ui.badge></div>
-                    <div class="sm:col-span-3"><p class="text-xs font-medium uppercase text-ink-subtle">{{ __('Suggested next step') }}</p><p class="text-ink">{{ $triage['next_step'] }}</p></div>
+                <div class="grid gap-3 sm:grid-cols-3">
+                    <div class="sm:col-span-2"><p class="text-xs font-medium uppercase text-ink-subtle">{{ __('Summary') }}</p><p>{{ $triage['summary'] }}</p></div>
+                    <div><p class="text-xs font-medium uppercase text-ink-subtle">{{ __('Urgency') }}</p><x-ui.status-badge :status="$triage['urgency']" /></div>
+                    <div class="sm:col-span-3"><p class="text-xs font-medium uppercase text-ink-subtle">{{ __('Suggested next step') }}</p><p>{{ $triage['next_step'] }}</p></div>
                 </div>
-                <p class="mt-2 text-[11px] text-ink-subtle">{{ __('AI suggestion only. The complainant’s name is never sent to AI.') }}</p>
+            @else
+                <p class="text-ink-muted">{{ __('Get a short summary, the urgency and a suggested next step.') }}</p>
             @endif
-        </div>
+        </x-ai.result>
     @endif
 
     <x-ui.card class="mb-6">

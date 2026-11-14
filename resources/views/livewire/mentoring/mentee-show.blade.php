@@ -24,20 +24,19 @@
             </div>
 
             @if ($plan)
-                <div class="mt-5 space-y-3 border-t border-line pt-4 text-sm">
-                    <p class="text-ink">{{ $plan['summary'] }}</p>
-                    <div class="grid gap-4 sm:grid-cols-2">
+                <x-ai.result class="mt-5" :title="__('Suggested action plan')" close="$set('plan', null)" :note="__('AI draft from scores and reasons only; no names or notes were shared.')">
+                    <p>{{ $plan['summary'] }}</p>
+                    <div class="mt-3 grid gap-4 sm:grid-cols-2">
                         <div><p class="mb-1 text-xs font-medium uppercase text-ink-subtle">{{ __('Goals for 4 weeks') }}</p><ul class="list-disc space-y-1 pl-4">@foreach ($plan['goals'] as $g)<li wire:key="pg-{{ $loop->index }}">{{ $g }}</li>@endforeach</ul></div>
                         <div><p class="mb-1 text-xs font-medium uppercase text-ink-subtle">{{ __('Week by week') }}</p><ul class="list-disc space-y-1 pl-4">@foreach ($plan['weekly'] as $w)<li wire:key="pw-{{ $loop->index }}">{{ $w }}</li>@endforeach</ul></div>
                     </div>
-                    <div><p class="mb-1 text-xs font-medium uppercase text-ink-subtle">{{ __('Talk about in the next meeting') }}</p><ul class="list-disc space-y-1 pl-4">@foreach ($plan['talking_points'] as $t)<li wire:key="pt-{{ $loop->index }}">{{ $t }}</li>@endforeach</ul></div>
-                    <p><span class="font-medium">{{ __('Involve:') }}</span> {{ $plan['involve'] }}</p>
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="mt-3"><p class="mb-1 text-xs font-medium uppercase text-ink-subtle">{{ __('Talk about in the next meeting') }}</p><ul class="list-disc space-y-1 pl-4">@foreach ($plan['talking_points'] as $t)<li wire:key="pt-{{ $loop->index }}">{{ $t }}</li>@endforeach</ul></div>
+                    <p class="mt-3"><span class="font-medium">{{ __('Involve:') }}</span> {{ $plan['involve'] }}</p>
+                    <x-slot:actions>
                         <x-ui.button size="sm" icon="save" wire:click="savePlanAsNote" loading="savePlanAsNote">{{ __('Save as note') }}</x-ui.button>
                         <x-ui.button size="sm" variant="ghost" wire:click="$set('plan', null)">{{ __('Discard') }}</x-ui.button>
-                        <span class="text-xs text-ink-subtle">{{ __('AI draft from scores and reasons only; no names or notes were shared.') }}</span>
-                    </div>
-                </div>
+                    </x-slot:actions>
+                </x-ai.result>
             @endif
         </x-ui.card>
     @endif

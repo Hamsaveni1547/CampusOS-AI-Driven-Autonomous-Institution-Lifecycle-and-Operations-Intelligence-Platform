@@ -4,6 +4,8 @@
         <x-slot:meta><x-ui.status-badge status="active" /></x-slot:meta>
     </x-ui.page-header>
     Optional "back" URL shows a back link above the title. Slot "tabs" renders under the header.
+    Design rule: at most 3 visible actions, one of them primary. Put the rest in slot "more" (dropdown items):
+        <x-slot:more><x-ui.dropdown-item icon="printer" href="…">Print</x-ui.dropdown-item></x-slot:more>
 --}}
 @props(['title', 'description' => null, 'back' => null, 'backLabel' => null])
 <div {{ $attributes->class(['mb-6']) }}>
@@ -23,9 +25,17 @@
                 <p class="mt-1 max-w-3xl text-sm text-ink-muted">{{ $description }}</p>
             @endif
         </div>
-        @isset($actions)
-            <div class="flex flex-wrap items-center gap-2">{{ $actions }}</div>
-        @endisset
+        @if (isset($actions) || (isset($more) && trim((string) $more) !== ''))
+            <div class="flex flex-wrap items-center gap-2">
+                {{ $actions ?? '' }}
+                @if (isset($more) && trim((string) $more) !== '')
+                    <x-ui.dropdown align="right">
+                        <x-slot:trigger><x-ui.button variant="secondary" icon="ellipsis" :aria-label="__('More actions')">{{ __('More') }}</x-ui.button></x-slot:trigger>
+                        {{ $more }}
+                    </x-ui.dropdown>
+                @endif
+            </div>
+        @endif
     </div>
     @isset($tabs)
         <div class="mt-5">{{ $tabs }}</div>

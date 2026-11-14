@@ -1,13 +1,15 @@
 <div>
     <x-ui.page-header :title="__('Timetables')" :description="__('Weekly timetable of each section for the term.')">
         <x-slot:actions>
-            <x-ui.button variant="secondary" icon="calendar-days" :href="route('timetable-view.index')">{{ __('View by teacher or room') }}</x-ui.button>
             @canapi('timetable.manage')
-                <x-ui.button variant="secondary" icon="clock" :href="route('periods.index')">{{ __('Periods') }}</x-ui.button>
                 <x-ui.button variant="secondary" icon="wand-sparkles" :href="route('timetables.generate')">{{ __('Generate') }}</x-ui.button>
             @endcanapi
             @if ($canManage)<x-ui.button icon="plus" wire:click="openCreate">{{ __('New timetable') }}</x-ui.button>@endif
         </x-slot:actions>
+        <x-slot:more>
+            <x-ui.dropdown-item icon="calendar-days" :href="route('timetable-view.index')">{{ __('View by teacher or room') }}</x-ui.dropdown-item>
+            @canapi('timetable.manage')<x-ui.dropdown-item icon="clock" :href="route('periods.index')">{{ __('Periods') }}</x-ui.dropdown-item>@endcanapi
+        </x-slot:more>
     </x-ui.page-header>
 
     <div class="mb-4"><x-ui.select wire:model.live="term" :options="$terms" :placeholder="__('Current term')" class="sm:w-64" :aria-label="__('Term')" /></div>

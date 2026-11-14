@@ -30,8 +30,8 @@
         </div>
 
         @if ($drafts)
-            <x-ui.card class="mb-6 border-violet-300 dark:border-violet-700" :title="__('AI drafts (:n)', ['n' => count($drafts)])" :description="__('Not in the bank yet. Read each one carefully: accept it, edit it first, or discard it.')">
-                <x-slot:actions><x-ui.button size="sm" variant="ghost" wire:click="$set('drafts', [])">{{ __('Discard all') }}</x-ui.button></x-slot:actions>
+            <x-ai.result class="mb-6" :title="__('AI drafts (:n)', ['n' => count($drafts)])" :note="__('Not in the bank yet. Read each one: accept it, edit it first, or discard it.')">
+                <x-slot:tools><x-ui.button size="sm" variant="ghost" wire:click="$set('drafts', [])">{{ __('Discard all') }}</x-ui.button></x-slot:tools>
                 <ol class="space-y-3">
                     @foreach ($drafts as $i => $draft)
                         <li wire:key="draft-{{ $i }}-{{ md5($draft['text']) }}" class="rounded-lg border border-line p-3">
@@ -53,7 +53,7 @@
                         </li>
                     @endforeach
                 </ol>
-            </x-ui.card>
+            </x-ai.result>
         @endif
 
         <x-ui.table loading="filters,gotoPage" :empty="$rows->isEmpty()">
