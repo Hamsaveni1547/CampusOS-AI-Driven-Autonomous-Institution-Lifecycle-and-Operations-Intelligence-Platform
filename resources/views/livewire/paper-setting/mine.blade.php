@@ -62,10 +62,10 @@
                 @endif
             </x-ui.fieldset>
             <x-ui.fieldset :legend="__('Where it fits')" :description="__('Used to match the paper pattern and balance units and outcomes.')" columns="4">
-                <x-ui.input type="number" min="1" :label="__('Unit')" wire:model="form.unit" required />
+                @if ($d['units'] ?? [])<x-ui.select :label="__('Unit')" wire:model="form.unit" :options="collect($d['units'])->mapWithKeys(fn ($u) => [$u['number'] => $u['number'].' · '.$u['title']])->all()" required />@else<x-ui.input type="number" min="1" :label="__('Unit')" wire:model="form.unit" required />@endif
                 <x-ui.select :label="__('Type')" wire:model.live="form.type" :options="$types" required />
                 <x-ui.input type="number" step="0.5" min="0.5" :label="__('Marks')" wire:model="form.marks" required />
-                <x-ui.input :label="__('CO')" wire:model="form.co_code" placeholder="CO1" optional />
+                @if ($d['outcomes'] ?? [])<x-ui.select :label="__('CO')" wire:model="form.co_code" :options="collect($d['outcomes'])->mapWithKeys(fn ($o) => [$o['code'] => $o['code']])->all()" :placeholder="__('None')" optional />@else<x-ui.input :label="__('CO')" wire:model="form.co_code" placeholder="CO1" optional />@endif
                 <x-ui.select :label="__('Bloom level')" wire:model="form.bloom_level" :options="$blooms" optional />
                 <x-ui.select :label="__('Difficulty')" wire:model="form.difficulty" :options="$difficulties" required />
                 <x-ui.select :label="__('Weightage')" wire:model="form.weightage" :options="[1 => '1 · '.__('low'), 2 => '2', 3 => '3', 4 => '4', 5 => '5 · '.__('must ask')]" optional class="sm:col-span-2" />

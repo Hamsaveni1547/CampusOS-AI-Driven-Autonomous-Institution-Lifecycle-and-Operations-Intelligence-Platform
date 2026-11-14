@@ -6,6 +6,7 @@ use App\Api\Page;
 use App\Livewire\Concerns\InteractsWithApi;
 use App\Livewire\Concerns\WithTable;
 use App\Support\AiFeatures;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -13,7 +14,8 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * A course's question bank: add, edit and retire questions, with coverage counts.
+ * A course's question bank: list, retire and restore questions, with coverage counts. Questions are written
+ * on their own page (QuestionEditor).
  * AI can draft questions from the syllabus and suggest tags; drafts are saved only when accepted.
  */
 #[Layout('layouts::app')]
@@ -25,62 +27,15 @@ class Questions extends Component
     #[Url(except: '')]
     public string $course = '';
 
-    /** @var array<string, mixed> */
-    public array $form = [];
-
     /** @var array<string, mixed> what to ask the AI for */
     public array $brief = ['unit' => '', 'co_code' => '', 'type' => 'short', 'marks' => 2, 'bloom_level' => 'understand', 'difficulty' => 'medium', 'count' => 5, 'focus' => ''];
 
     /** @var list<array<string, mixed>> AI drafts waiting to be accepted or discarded */
     public array $drafts = [];
 
-    public ?string $tagReason = null;
-
     protected function defaultFilters(): array
     {
         return ['type' => '', 'unit' => '', 'difficulty' => '', 'status' => 'active'];
-    }
-
-    public function open(): void
-    {
-        $this->fillForm(null, null);
-    }
-
-    public function edit(string $id): void
-    {
-        $this->fillForm($id, collect($this->rows()->items)->firstWhere('id', $id));
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $existing
-     */
-    private function fillForm(?string $id, ?array $existing): void
-    {
-        $this->form = [
-            'id' => $id, 'unit' => $existing['unit'] ?? '', 'type' => $existing['type'] ?? 'short', 'marks' => $existing['marks'] ?? '',
-            'co_code' => $existing['co_code'] ?? '', 'bloom_level' => $existing['bloom_level'] ?? '', 'difficulty' => $existing['difficulty'] ?? 'medium',
-            'text' => $existing['text'] ?? '', 'options' => array_pad($existing['options'] ?? [], 4, ''), 'answer' => $existing['answer'] ?? '',
-        ];
-        $this->tagReason = null;
-        $this->resetErrorBag();
-        $this->dispatch('open-dialog', 'question-form');
-    }
-
-    public function save(): void
-    {
-        $this->validate(['form.type' => 'required|string', 'form.marks' => 'required|numeric|min:0.5', 'form.difficulty' => 'required|string', 'form.text' => 'required|string|max:10000', 'form.unit' => 'nullable|integer|min:1']);
-        $data = [
-            'unit' => $this->form['unit'] !== '' ? (int) $this->form['unit'] : null, 'type' => $this->form['type'], 'marks' => (float) $this->form['marks'],
-            'co_code' => $this->form['co_code'] ?: null, 'bloom_level' => $this->form['bloom_level'] ?: null, 'difficulty' => $this->form['difficulty'],
-            'text' => $this->form['text'], 'options' => $this->form['type'] === 'mcq' ? array_values(array_filter($this->form['options'], 'filled')) : null, 'answer' => $this->form['answer'] ?: null,
-        ];
-
-        $this->callApi(fn () => $this->form['id'] ? $this->api()->patch('questions/'.$this->form['id'], $data) : $this->api()->post('courses/'.$this->course.'/questions', $data),
-            fieldMap: ['text' => 'form.text', 'marks' => 'form.marks', 'type' => 'form.type', 'unit' => 'form.unit', 'options' => 'form.options'],
-            onSuccess: function (): void {
-                $this->dispatch('close-dialog', 'question-form');
-                $this->toast('success', __('Question saved'));
-            });
     }
 
     public function openGenerator(): void
@@ -126,7 +81,8 @@ class Questions extends Component
 
         if ($draft !== null) {
             $this->discardDraft($index);
-            $this->fillForm(null, $draft);
+            session()->put('qbank.draft', $draft);
+            $this->redirectRoute('question-bank.create', ['course' => $this->course], navigate: true);
         }
     }
 
@@ -134,20 +90,6 @@ class Questions extends Component
     {
         unset($this->drafts[$index]);
         $this->drafts = array_values($this->drafts);
-    }
-
-    public function suggestTags(): void
-    {
-        $this->callApi(fn () => $this->api()->post('ai/courses/'.$this->course.'/questions/suggest-tags', ['text' => (string) $this->form['text']]), fieldMap: ['text' => 'form.text'],
-            onSuccess: function ($response): void {
-                $tags = (array) $response->data();
-                foreach (['unit', 'co_code', 'bloom_level', 'difficulty', 'type', 'marks'] as $key) {
-                    if (($tags[$key] ?? null) !== null) {
-                        $this->form[$key] = $tags[$key];
-                    }
-                }
-                $this->tagReason = (string) ($tags['reason'] ?? '');
-            });
     }
 
     public function retire(string $id, bool $retired): void
@@ -158,6 +100,25 @@ class Questions extends Component
     private function rows(): Page
     {
         return $this->api()->endpoint('courses/'.$this->course.'/questions')->page($this->activeFilters(null), $this->tableQuery());
+    }
+
+    /**
+     * Unit and outcome choices of the selected course (for the AI draft dialog).
+     *
+     * @return array{units: array<int, string>, outcomes: array<string, string>}
+     */
+    private function courseLists(): array
+    {
+        if ($this->course === '') {
+            return ['units' => [], 'outcomes' => []];
+        }
+
+        $form = (array) $this->api()->get('courses/'.$this->course.'/question-form', memoize: true)->data();
+
+        return [
+            'units' => collect($form['units'] ?? [])->mapWithKeys(fn (array $u) => [$u['number'] => __('Unit :n · :t', ['n' => $u['number'], 't' => $u['title']])])->all(),
+            'outcomes' => collect($form['outcomes'] ?? [])->mapWithKeys(fn (array $o) => [$o['code'] => $o['code'].' · '.Str::limit($o['description'], 50)])->all(),
+        ];
     }
 
     public function render(): View
@@ -173,6 +134,7 @@ class Questions extends Component
             'difficulties' => $map('difficulties'),
             'blooms' => $map('bloom_levels'),
             'aiOn' => app(AiFeatures::class)->on('questions'),
+            ...$this->courseLists(),
         ]);
     }
 }

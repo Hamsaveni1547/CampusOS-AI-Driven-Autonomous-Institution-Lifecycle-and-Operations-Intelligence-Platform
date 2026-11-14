@@ -4,6 +4,7 @@ namespace Tests\Feature\QuestionBank;
 
 use App\Livewire\QuestionBank\Papers;
 use App\Livewire\QuestionBank\PaperShow;
+use App\Livewire\QuestionBank\QuestionEditor;
 use App\Livewire\QuestionBank\Questions;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -37,19 +38,26 @@ class QuestionBankScreensTest extends TestCase
             self::API.'ai/courses/c1/questions/suggest-tags' => Http::response(['data' => ['unit' => 3, 'co_code' => 'CO3', 'bloom_level' => 'analyse', 'difficulty' => 'hard', 'type' => 'long', 'marks' => 10, 'reason' => 'Compares two designs.']]),
             self::API.'courses/c1/questions*' => fn (Request $r) => $r->method() === 'POST' ? Http::response(['data' => ['id' => 'q2']], 201) : Http::response(['data' => [], 'meta' => self::META]),
             self::API.'courses/c1/question-coverage' => Http::response(['data' => ['total' => 0, 'by_unit' => [], 'by_type' => [], 'by_bloom' => []]]),
+            self::API.'courses/c1/question-form' => Http::response(['data' => ['course' => ['id' => 'c1', 'code' => '21CS51', 'title' => 'DBMS'], 'units' => [['number' => 1, 'title' => 'ER model', 'topics' => ['Entities', 'Keys']], ['number' => 2, 'title' => 'Normalisation', 'topics' => ['2NF', '3NF']], ['number' => 3, 'title' => 'Transactions', 'topics' => []]], 'outcomes' => [['code' => 'CO2', 'description' => 'Normalise relations', 'bloom_level' => 'apply'], ['code' => 'CO3', 'description' => 'Design schemas', 'bloom_level' => 'analyse']]]]),
         ]);
 
         Livewire::withQueryParams(['course' => 'c1'])->test(Questions::class)
-            ->assertSee('Draft with AI')
+            ->assertSee('Draft with AI')->assertSee('Unit 2 · Normalisation')
             ->set('brief.unit', '2')->set('brief.co_code', 'CO2')
             ->call('generate')
             ->assertSee('What is 3NF?')
             ->call('acceptDraft', 0)
             ->assertCount('drafts', 1)
             ->assertDontSee('What is 2NF?')
-            ->call('open')->set('form.text', 'Compare 3NF and BCNF with an example.')
+            ->call('editDraft', 0)
+            ->assertRedirect(route('question-bank.create', ['course' => 'c1']));
+
+        // The draft opens in the editor; AI suggests tags there.
+        Livewire::test(QuestionEditor::class, ['course' => 'c1'])
+            ->assertSet('form.text', 'What is 3NF?')->assertSet('form.unit', '2')->assertSee('Topics in this unit')
+            ->set('form.text', 'Compare 3NF and BCNF with an example.')
             ->call('suggestTags')
-            ->assertSet('form.unit', 3)->assertSet('form.marks', 10)->assertSet('form.type', 'long')
+            ->assertSet('form.unit', '3')->assertSet('form.marks', '10')->assertSet('form.type', 'long')
             ->assertSee('Compares two designs.');
 
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'questions/generate') && $r['unit'] === 2 && $r['co_code'] === 'CO2');
@@ -74,21 +82,37 @@ class QuestionBankScreensTest extends TestCase
         Http::fake([
             self::API.'courses/c1/questions*' => fn (Request $r) => $r->method() === 'POST' ? Http::response(['data' => ['id' => 'q2']], 201) : Http::response(['data' => [['id' => 'q1', 'unit' => 1, 'type' => 'short', 'marks' => 2.0, 'co_code' => 'CO1', 'bloom_level' => 'remember', 'difficulty' => 'easy', 'status' => 'active', 'text' => 'Define a key.', 'options' => null, 'answer' => null, 'can_edit' => true]], 'meta' => self::META]),
             self::API.'courses/c1/question-coverage' => Http::response(['data' => ['total' => 1, 'by_unit' => ['1' => 1], 'by_type' => ['short · 2' => 1], 'by_bloom' => ['remember' => 1]]]),
+            self::API.'courses/c1/question-form' => Http::response(['data' => ['course' => ['id' => 'c1', 'code' => '21CS51', 'title' => 'DBMS'], 'units' => [['number' => 1, 'title' => 'ER model', 'topics' => ['Entities', 'Keys']], ['number' => 2, 'title' => 'Normalisation', 'topics' => ['2NF', '3NF']], ['number' => 3, 'title' => 'Transactions', 'topics' => []]], 'outcomes' => [['code' => 'CO2', 'description' => 'Normalise relations', 'bloom_level' => 'apply'], ['code' => 'CO3', 'description' => 'Design schemas', 'bloom_level' => 'analyse']]]]),
+            self::API.'questions/q1' => fn (Request $r) => $r->method() === 'PATCH' ? Http::response(['data' => ['id' => 'q1']]) : Http::response(['data' => ['id' => 'q1', 'unit' => 1, 'type' => 'short', 'marks' => 2.0, 'co_code' => 'CO2', 'bloom_level' => 'remember', 'difficulty' => 'easy', 'status' => 'active', 'text' => 'Define a key.', 'options' => null, 'answer' => null, 'can_edit' => true, 'course' => ['id' => 'c1', 'code' => '21CS51', 'title' => 'DBMS']]]),
         ]);
 
         Livewire::withQueryParams(['course' => 'c1'])->test(Questions::class)
             ->assertSee('Define a key.')
             ->assertSee('1 active questions')
-            ->call('open')
-            ->set('form.type', 'mcq')
-            ->set('form.marks', '1')
-            ->set('form.text', 'Which is a key?')
-            ->set('form.options.0', 'Primary')
-            ->set('form.options.1', 'Foreign')
-            ->call('save')
-            ->assertHasNoErrors();
+            ->assertSee(route('question-bank.create', ['course' => 'c1']))
+            ->assertSee(route('question-bank.edit', ['course' => 'c1', 'question' => 'q1']));
 
-        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), 'courses/c1/questions') && $r['options'] === ['Primary', 'Foreign'] && $r['marks'] === 1.0);
+        // New MCQ; "Save and add another" keeps the tags and clears the text.
+        Livewire::test(QuestionEditor::class, ['course' => 'c1'])
+            ->assertSee('Unit 1 · ER model')->assertSee('CO2 · Normalise relations')
+            ->set('form.type', 'long')->assertSet('form.marks', '6')->set('form.type', 'mcq')->assertSet('form.marks', '1')
+            ->set('form.co_code', 'CO3')->assertSet('form.bloom_level', 'analyse')
+            ->set('form.unit', '1')
+            ->set('form.text', 'Which is a key?')->set('form.options.0', 'Primary')->set('form.options.1', 'Foreign')
+            ->call('save', true)
+            ->assertHasNoErrors()
+            ->assertSet('form.text', '')->assertSet('form.unit', '1')->assertSet('form.type', 'mcq')
+            ->assertSee('Added just now (1)');
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), 'courses/c1/questions') && $r['options'] === ['Primary', 'Foreign'] && $r['marks'] === 1.0 && $r['unit'] === 1 && $r['co_code'] === 'CO3');
+
+        // Editing an existing question saves it and goes back to the list.
+        Livewire::test(QuestionEditor::class, ['course' => 'c1', 'question' => 'q1'])
+            ->assertSet('form.text', 'Define a key.')->assertDontSee('Save and add another')
+            ->set('form.text', 'Define a primary key.')
+            ->call('save')
+            ->assertRedirect(route('question-bank.index', ['course' => 'c1']));
+        Http::assertSent(fn (Request $r) => $r->method() === 'PATCH' && str_ends_with($r->url(), 'questions/q1') && $r['text'] === 'Define a primary key.');
     }
 
     public function test_blueprint_is_saved_and_papers_generated(): void

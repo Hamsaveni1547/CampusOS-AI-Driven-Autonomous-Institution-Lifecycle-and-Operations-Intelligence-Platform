@@ -4,7 +4,7 @@
             @canapi('qbank.questions.contribute')
                 <x-slot:actions>
                     @if ($aiOn)<x-ai.button size="md" wire:click="openGenerator">{{ __('Draft with AI') }}</x-ai.button>@endif
-                    <x-ui.button icon="plus" wire:click="open">{{ __('Add question') }}</x-ui.button>
+                    <x-ui.button icon="plus" :href="route('question-bank.create', ['course' => $course])">{{ __('Add question') }}</x-ui.button>
                 </x-slot:actions>
             @endcanapi
         @endif
@@ -75,7 +75,7 @@
                     </x-ui.td>
                     <x-ui.td class="text-right">
                         @if ($row['can_edit'])
-                            <x-ui.button size="sm" variant="ghost" icon="pencil" wire:click="edit('{{ $row['id'] }}')"><span class="sr-only">{{ __('Edit') }}</span></x-ui.button>
+                            <x-ui.button size="sm" variant="ghost" icon="pencil" :href="route('question-bank.edit', ['course' => $course, 'question' => $row['id']])"><span class="sr-only">{{ __('Edit') }}</span></x-ui.button>
                             <x-ui.button size="sm" variant="ghost" wire:click="retire('{{ $row['id'] }}', {{ $row['status'] === 'active' ? 'true' : 'false' }})">{{ $row['status'] === 'active' ? __('Retire') : __('Restore') }}</x-ui.button>
                         @endif
                     </x-ui.td>
@@ -86,42 +86,11 @@
         </x-ui.table>
     @endif
 
-    <x-ui.modal name="question-form" :title="($form['id'] ?? null) ? __('Edit question') : __('Add question')" size="lg">
-        <form wire:submit="save" id="question-form-el" class="grid gap-4 sm:grid-cols-3">
-            <x-ui.textarea :label="__('Question')" wire:model="form.text" rows="4" required class="sm:col-span-3" />
-            @if ($aiOn)
-                <div class="flex flex-wrap items-center gap-2 sm:col-span-3">
-                    <x-ai.button wire:click="suggestTags" loading="suggestTags">{{ __('Suggest tags') }}</x-ai.button>
-                    @if ($tagReason)<span class="text-xs text-ink-muted">{{ __('Suggested: :r Check before saving.', ['r' => $tagReason]) }}</span>@endif
-                </div>
-            @endif
-            <x-ui.select :label="__('Type')" wire:model.live="form.type" :options="$types" required />
-            <x-ui.input type="number" step="0.5" min="0.5" :label="__('Marks')" wire:model="form.marks" required />
-            <x-ui.select :label="__('Difficulty')" wire:model="form.difficulty" :options="$difficulties" required />
-            <x-ui.input type="number" min="1" :label="__('Unit')" wire:model="form.unit" optional />
-            <x-ui.select :label="__('Bloom level')" wire:model="form.bloom_level" :options="$blooms" :placeholder="__('Not set')" optional />
-            <x-ui.input :label="__('Course outcome')" wire:model="form.co_code" placeholder="CO1" optional />
-            @if (($form['type'] ?? '') === 'mcq')
-                <div class="grid gap-2 sm:col-span-3 sm:grid-cols-2">
-                    @foreach (range(0, 3) as $i)
-                        <x-ui.input wire:key="opt-{{ $i }}" :label="__('Option :n', ['n' => $i + 1])" wire:model="form.options.{{ $i }}" />
-                    @endforeach
-                </div>
-            @endif
-            <x-ui.textarea :label="__('Answer / scheme')" wire:model="form.answer" rows="2" optional class="sm:col-span-3" :hint="__('Hidden when a sealed paper is released.')" />
-            @if ($formError)<x-ui.alert tone="danger" class="sm:col-span-3">{{ $formError }}</x-ui.alert>@endif
-        </form>
-        <x-slot:footer>
-            <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'question-form')">{{ __('Cancel') }}</x-ui.button>
-            <x-ui.button type="submit" form="question-form-el" loading="save">{{ __('Save') }}</x-ui.button>
-        </x-slot:footer>
-    </x-ui.modal>
-
     @if ($aiOn)
         <x-ui.modal name="question-ai" :title="__('Draft questions with AI')" :description="__('Uses the course syllabus and outcomes. Nothing is saved until you accept a draft.')" size="lg">
             <form wire:submit="generate" id="question-ai-el" class="grid gap-4 sm:grid-cols-3">
-                <x-ui.input type="number" min="1" :label="__('Unit')" wire:model="brief.unit" optional />
-                <x-ui.input :label="__('Course outcome')" wire:model="brief.co_code" placeholder="CO1" optional />
+                <x-ui.select :label="__('Unit')" wire:model="brief.unit" :options="$units" :placeholder="__('Any unit')" optional />
+                <x-ui.select :label="__('Course outcome')" wire:model="brief.co_code" :options="$outcomes" :placeholder="__('Any outcome')" optional />
                 <x-ui.select :label="__('Type')" wire:model="brief.type" :options="$types" required />
                 <x-ui.input type="number" step="0.5" min="0.5" :label="__('Marks each')" wire:model="brief.marks" required />
                 <x-ui.select :label="__('Bloom level')" wire:model="brief.bloom_level" :options="$blooms" required />
