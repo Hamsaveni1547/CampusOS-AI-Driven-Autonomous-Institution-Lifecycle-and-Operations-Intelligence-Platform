@@ -9,7 +9,7 @@
 @props(['title' => null, 'breadcrumbs' => [], 'width' => 'full'])
 @php
     $navigation = app(\App\Support\Navigation::class);
-    $sections = $navigation->sections($currentUser);
+    $sections = $navigation->sections($currentUser, $currentUser && ! $currentUser->isPlatformAdmin() ? app(\App\Support\Attention::class)->counts() : []);
     $palette = $navigation->paletteItems($currentUser);
 @endphp
 <x-layout.document :title="$title">

@@ -34,7 +34,7 @@
             <ul class="space-y-0.5" x-show="open || collapsed" @if (! $section['open']) x-cloak @endif>
                 @foreach ($section['items'] as $item)
                     <li wire:key="nav-{{ $section['key'] }}-{{ $loop->index }}">
-                        <x-layout.nav-item :href="$item['url']" :icon="$item['icon']" :active="$item['active']">{{ $item['label'] }}</x-layout.nav-item>
+                        <x-layout.nav-item :href="$item['url']" :icon="$item['icon']" :active="$item['active']" :badge="$item['badge'] ?? null">{{ $item['label'] }}</x-layout.nav-item>
                     </li>
                 @endforeach
             </ul>

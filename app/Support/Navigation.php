@@ -14,9 +14,10 @@ use Illuminate\Support\Str;
 class Navigation
 {
     /**
-     * @return array<int, array{key: string, label: string, collapsible: bool, open: bool, items: array<int, array{label: string, url: string, icon: string, active: bool, keywords: string}>}>
+     * @param  array<string, int>  $badges  attention key => count (see App\Support\Attention)
+     * @return array<int, array{key: string, label: string, collapsible: bool, open: bool, items: array<int, array{label: string, url: string, icon: string, active: bool, keywords: string, badge: int|null}>}>
      */
-    public function sections(?CurrentUser $user): array
+    public function sections(?CurrentUser $user, array $badges = []): array
     {
         if ($user === null) {
             return [];
@@ -45,6 +46,7 @@ class Navigation
                     'icon' => $item['icon'],
                     'active' => $this->isActive($item['route']),
                     'keywords' => (string) ($item['keywords'] ?? ''),
+                    'badge' => isset($item['badge']) ? ($badges[$item['badge']] ?? null) : null,
                 ];
             }
 
@@ -64,6 +66,32 @@ class Navigation
         }
 
         return $sections;
+    }
+
+    /**
+     * Menu items for the given routes that this person may open, in the given order (for quick actions).
+     *
+     * @param  list<string>  $routes
+     * @return list<array{label: string, url: string, icon: string}>
+     */
+    public function itemsFor(?CurrentUser $user, array $routes): array
+    {
+        if ($user === null) {
+            return [];
+        }
+
+        $all = collect((array) config('navigation'))->flatMap(fn (array $section) => $section['items']);
+        $found = [];
+
+        foreach (array_unique($routes) as $route) {
+            $item = $all->first(fn (array $i) => $i['route'] === $route && Route::has($route) && $this->visible($i, $user));
+
+            if ($item !== null) {
+                $found[] = ['label' => __($item['label']), 'url' => route($route), 'icon' => $item['icon']];
+            }
+        }
+
+        return $found;
     }
 
     /**

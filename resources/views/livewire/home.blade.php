@@ -31,6 +31,37 @@
         </div>
     @endif
 
+    @if ($attention !== [] || $actions !== [])
+        <div class="mb-6 grid gap-6 lg:grid-cols-3">
+            <x-ui.card class="lg:col-span-2" :title="__('Needs your attention')" :padding="false">
+                @forelse ($attention as $item)
+                    <a wire:key="att-{{ $item['key'] }}" href="{{ $item['url'] ?? '#' }}" @if ($item['url']) wire:navigate @endif class="flex items-center gap-3 border-b border-line px-5 py-3 text-sm last:border-0 hover:bg-surface-muted">
+                        <span @class(['flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular', 'bg-danger-soft text-danger' => $item['urgent'], 'bg-primary-soft text-primary-ink' => ! $item['urgent']])>{{ $item['count'] }}</span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block font-medium text-ink">{{ __($item['label']) }}</span>
+                            @if ($item['hint'])<span class="block text-xs text-ink-muted">{{ $item['hint'] }}</span>@endif
+                        </span>
+                        <x-ui.icon name="chevron-right" class="size-4 text-ink-subtle" />
+                    </a>
+                @empty
+                    <x-ui.empty-state compact icon="circle-check" :title="__('Nothing waiting on you')" :description="__('Approvals, deadlines and alerts that need you appear here.')" />
+                @endforelse
+            </x-ui.card>
+
+            @if ($actions !== [])
+                <x-ui.card :title="__('Quick actions')">
+                    <div class="grid grid-cols-2 gap-3">
+                        @foreach ($actions as $action)
+                            <a wire:key="qa-{{ $loop->index }}" href="{{ $action['url'] }}" wire:navigate class="flex flex-col items-center gap-2 rounded-lg border border-line px-3 py-4 text-center text-sm font-medium text-ink transition hover:border-primary/50 hover:bg-primary-soft/30">
+                                <x-ui.icon :name="$action['icon']" class="size-5 text-primary" />{{ $action['label'] }}
+                            </a>
+                        @endforeach
+                    </div>
+                </x-ui.card>
+            @endif
+        </div>
+    @endif
+
     @if ($cards !== [] && $aiOn)
         @if ($explanation)
             <div class="mb-4 rounded-xl border border-violet-200 bg-violet-50/60 p-4 dark:border-violet-800 dark:bg-violet-950/30">
@@ -87,19 +118,17 @@
                 @endforelse
             </x-ui.card>
 
-            @if ($shortcuts !== [])
-                <x-ui.card :title="__('Go to')">
-                    <div class="grid gap-3 sm:grid-cols-2">
-                        @foreach ($shortcuts as $shortcut)
-                            <a href="{{ $shortcut['url'] }}" wire:key="s-{{ $loop->index }}" class="flex items-center justify-between rounded-lg border border-line px-4 py-3 text-sm transition hover:border-primary/50 hover:bg-primary-soft/30">
-                                <span>
-                                    <span class="block font-medium text-ink">{{ $shortcut['label'] }}</span>
-                                    <span class="block text-xs text-ink-muted">{{ $shortcut['section'] }}</span>
-                                </span>
-                                <x-ui.icon name="chevron-right" class="size-4 text-ink-subtle" />
-                            </a>
-                        @endforeach
-                    </div>
+            @if ($today !== [])
+                <x-ui.card :title="__('Today')" :padding="false">
+                    <x-slot:actions><x-ui.button size="sm" variant="ghost" :href="route('my-timetable.show')" icon-right="arrow-right">{{ __('Timetable') }}</x-ui.button></x-slot:actions>
+                    @foreach ($today as $period)
+                        <div wire:key="td-{{ $loop->index }}" @class(['flex items-center gap-3 border-b border-line px-5 py-2.5 text-sm last:border-0', 'opacity-60' => ($period['status'] ?? '') === 'cancelled'])>
+                            <span class="w-24 shrink-0 tabular text-xs text-ink-muted">{{ $period['starts_at'] }}–{{ $period['ends_at'] }}</span>
+                            <span class="min-w-0 flex-1"><span class="font-medium text-ink">{{ $period['course']['code'] }}</span> <span class="text-ink-muted">{{ $period['course']['title'] }}</span></span>
+                            <span class="shrink-0 text-xs text-ink-muted">{{ $period['room'] ?? '' }}</span>
+                            @if (! in_array($period['status'] ?? 'regular', ['regular', 'scheduled'], true))<x-ui.badge size="sm" tone="warning">{{ \App\Support\Format::label($period['status']) }}</x-ui.badge>@endif
+                        </div>
+                    @endforeach
                 </x-ui.card>
             @endif
         </div>

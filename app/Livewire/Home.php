@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Livewire\Concerns\InteractsWithApi;
 use App\Support\AiFeatures;
+use App\Support\Attention;
 use App\Support\Navigation;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -25,7 +26,25 @@ class Home extends Component
         'announcements' => 'announcements.index', 'my-attendance' => 'my-attendance.show', 'my-fees' => 'my-fees.show', 'my-results' => 'my-results.show',
         'attendance' => 'attendance.take', 'my-mentees' => 'my-mentees.index', 'my-library' => 'my-library.show', 'students' => 'students.index',
         'reports' => 'reports.index', 'leave-approvals' => 'leave.approvals', 'applications' => 'applications.index', 'complaints' => 'complaints.index',
-        'library-desk' => 'library.desk', 'maintenance' => 'maintenance.index',
+        'library-desk' => 'library.desk', 'maintenance' => 'maintenance.index', 'marks-approvals' => 'assessment.approvals',
+        'term-registrations' => 'term-registrations.index', 'student-corrections' => 'student-change-requests.index', 'paper-setting' => 'paper-setting.index',
+        'question-papers' => 'question-papers.index', 'at-risk' => 'mentoring.allocation',
+    ];
+
+    /** Quick actions by role, most useful first; only those the person may open are shown (at most four). */
+    private const QUICK_ACTIONS = [
+        'student' => ['my-timetable.show', 'learning.mine', 'my-attendance.show', 'my-fees.show'],
+        'faculty' => ['attendance.take', 'my-classes.index', 'question-bank.index', 'my-mentees.index'],
+        'hod' => ['assessment.approvals', 'mentoring.allocation', 'feedback.mood', 'timetables.index'],
+        'examiner' => ['exam-cycles.index', 'question-papers.index', 'paper-setting.index'],
+        'admin_staff' => ['applications.index', 'students.index', 'fees.collect', 'imports.index'],
+        'finance_officer' => ['fees.collect', 'fees.reports', 'fees.concessions'],
+        'hr_officer' => ['staff.index', 'leave.approvals', 'payroll-runs.index'],
+        'librarian' => ['library.desk', 'library.catalogue'],
+        'institution_head' => ['reports.index', 'mentoring.allocation', 'feedback.mood', 'fees.reports'],
+        'institution_admin' => ['users.index', 'settings.index', 'reports.index', 'timetables.index'],
+        'staff' => ['my-leave.show', 'my-payslips.index', 'maintenance.index'],
+        'applicant' => ['my-applications.index'],
     ];
 
     /** @var array{language: string, summary: string, suggestion: string, focus: string}|null AI explanation of the cards */
@@ -51,15 +70,21 @@ class Home extends Component
             ? (collect((array) $api->get('me/applications')->data())->first() ?? [])
             : null;
 
+        $routes = collect($this->user()->roles())->flatMap(fn (string $role) => self::QUICK_ACTIONS[$role] ?? [])->all();
+        $attention = collect(app(Attention::class)->items())->map(fn (array $i): array => [...$i, 'url' => isset(self::LINKS[$i['link']]) ? route(self::LINKS[$i['link']]) : null])->all();
+        $today = $this->user()->hasAnyRole(['student', 'faculty', 'hod']) ? (array) (rescue(fn () => $api->get('me/timetable', memoize: true)->data()['today'] ?? [], [], false)) : [];
+
         return view('livewire.home', [
             'cards' => $cards,
+            'attention' => $attention,
+            'actions' => array_slice(app(Navigation::class)->itemsFor($this->user(), $routes), 0, 4),
+            'today' => $today,
             'candidate' => $candidate,
             'aiOn' => app(AiFeatures::class)->on('insights'),
             'term' => $context['term'] ?? null,
             'year' => $context['academic_year'] ?? null,
             'notifications' => array_slice($notifications, 0, 5),
             'events' => array_slice($events, 0, 6),
-            'shortcuts' => array_slice(app(Navigation::class)->paletteItems($this->user()), 1, 8),
         ]);
     }
 }

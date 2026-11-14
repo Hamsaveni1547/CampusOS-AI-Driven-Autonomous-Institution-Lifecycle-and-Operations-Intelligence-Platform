@@ -11,6 +11,7 @@
 |   hidden_for  — roles that never see the item, even when their permissions would allow it
 |   platform    — platform admins only
 |   keywords    — extra words for the command palette
+|   badge       — key from GET me/attention whose count shows next to the item
 | A screen may be listed in two groups for different audiences (e.g. "My classes" for students and
 | for teachers); each person still sees it once. Items whose route does not exist are hidden.
 */
@@ -86,22 +87,22 @@ return [
         'items' => [
             ['label' => 'My classes', 'route' => 'my-classes.index', 'icon' => 'book-open', 'roles' => $teacher, 'keywords' => 'teaching courses syllabus materials marks'],
             ['label' => 'My timetable', 'route' => 'my-timetable.show', 'icon' => 'calendar-clock', 'roles' => $teacher, 'keywords' => 'schedule today classes'],
-            ['label' => 'Take attendance', 'route' => 'attendance.take', 'icon' => 'user-check', 'permissions' => ['attendance.records.mark', 'attendance.records.edit'], 'keywords' => 'mark present absent'],
+            ['label' => 'Take attendance', 'route' => 'attendance.take', 'icon' => 'user-check', 'badge' => 'classes-to-mark', 'permissions' => ['attendance.records.mark', 'attendance.records.edit'], 'keywords' => 'mark present absent'],
             ['label' => 'Question bank', 'route' => 'question-bank.index', 'icon' => 'file-question', 'permissions' => ['qbank.questions.contribute', 'qbank.questions.manage', 'qbank.papers.set', 'qbank.papers.review'], 'keywords' => 'questions bloom difficulty ai'],
             // Setters are invited teachers (role); managers hold the permission.
-            ['label' => 'Paper setting', 'route' => 'paper-setting.index', 'icon' => 'pen-line', 'roles' => [...$teacher, 'examiner'], 'permissions' => ['qbank.requests.manage'], 'keywords' => 'paper setter examination council questions confidential'],
-            ['label' => 'My mentees', 'route' => 'my-mentees.index', 'icon' => 'heart-handshake', 'permissions' => ['mentoring.mentor'], 'hidden_for' => ['institution_admin'], 'keywords' => 'mentor counselling at risk action plan'],
+            ['label' => 'Paper setting', 'route' => 'paper-setting.index', 'icon' => 'pen-line', 'badge' => 'paper-setting', 'roles' => [...$teacher, 'examiner'], 'permissions' => ['qbank.requests.manage'], 'keywords' => 'paper setter examination council questions confidential'],
+            ['label' => 'My mentees', 'route' => 'my-mentees.index', 'icon' => 'heart-handshake', 'badge' => 'mentees-at-risk', 'permissions' => ['mentoring.mentor'], 'hidden_for' => ['institution_admin'], 'keywords' => 'mentor counselling at risk action plan'],
         ],
     ],
 
     [
         'label' => 'Approvals',
         'items' => [
-            ['label' => 'Internal marks', 'route' => 'assessment.approvals', 'icon' => 'clipboard-check', 'permissions' => ['assessment.marks.verify', 'assessment.marks.lock', 'assessment.corrections.approve'], 'keywords' => 'verify lock marks corrections'],
-            ['label' => 'Staff leave', 'route' => 'leave.approvals', 'icon' => 'calendar-check-2', 'permissions' => ['leave.approve', 'leave.reports.view'], 'keywords' => 'approve leave who is away'],
-            ['label' => 'Term registrations', 'route' => 'term-registrations.index', 'icon' => 'list-checks', 'permissions' => ['academics.registrations.approve'], 'keywords' => 'approve registration electives'],
-            ['label' => 'Student corrections', 'route' => 'student-change-requests.index', 'icon' => 'file-pen', 'permissions' => ['students.changes.approve'], 'keywords' => 'profile changes'],
-            ['label' => 'Complaints', 'route' => 'complaints.index', 'icon' => 'message-square-warning', 'permissions' => ['feedback.complaints.handle', 'feedback.complaints.restricted'], 'keywords' => 'grievance redressal'],
+            ['label' => 'Internal marks', 'route' => 'assessment.approvals', 'icon' => 'clipboard-check', 'badge' => 'marks-to-verify', 'permissions' => ['assessment.marks.verify', 'assessment.marks.lock', 'assessment.corrections.approve'], 'keywords' => 'verify lock marks corrections'],
+            ['label' => 'Staff leave', 'route' => 'leave.approvals', 'icon' => 'calendar-check-2', 'badge' => 'leave-to-approve', 'permissions' => ['leave.approve', 'leave.reports.view'], 'keywords' => 'approve leave who is away'],
+            ['label' => 'Term registrations', 'route' => 'term-registrations.index', 'icon' => 'list-checks', 'badge' => 'registrations', 'permissions' => ['academics.registrations.approve'], 'keywords' => 'approve registration electives'],
+            ['label' => 'Student corrections', 'route' => 'student-change-requests.index', 'icon' => 'file-pen', 'badge' => 'student-corrections', 'permissions' => ['students.changes.approve'], 'keywords' => 'profile changes'],
+            ['label' => 'Complaints', 'route' => 'complaints.index', 'icon' => 'message-square-warning', 'badge' => 'complaints', 'permissions' => ['feedback.complaints.handle', 'feedback.complaints.restricted'], 'keywords' => 'grievance redressal'],
         ],
     ],
 
@@ -109,7 +110,7 @@ return [
         'label' => 'Students',
         'items' => [
             ['label' => 'Students', 'route' => 'students.index', 'icon' => 'graduation-cap', 'permissions' => ['students.records.view'], 'keywords' => 'usn register roll section'],
-            ['label' => 'Mentoring & at-risk', 'route' => 'mentoring.allocation', 'icon' => 'handshake', 'permissions' => ['mentoring.allocate', 'mentoring.reports.view'], 'hidden_for' => ['institution_admin'], 'keywords' => 'allocate mentors at risk'],
+            ['label' => 'Mentoring & at-risk', 'route' => 'mentoring.allocation', 'icon' => 'handshake', 'badge' => 'students-at-risk', 'permissions' => ['mentoring.allocate', 'mentoring.reports.view'], 'hidden_for' => ['institution_admin'], 'keywords' => 'allocate mentors at risk'],
             ['label' => 'Attendance shortage', 'route' => 'attendance-shortage.index', 'icon' => 'triangle-alert', 'permissions' => ['attendance.reports.view'], 'keywords' => 'condonation percentage'],
         ],
     ],
@@ -117,7 +118,7 @@ return [
     [
         'label' => 'Admissions',
         'items' => [
-            ['label' => 'Applications', 'route' => 'applications.index', 'icon' => 'inbox', 'permissions' => ['admissions.applications.view'], 'keywords' => 'admissions desk verification ocr'],
+            ['label' => 'Applications', 'route' => 'applications.index', 'icon' => 'inbox', 'badge' => 'applications', 'permissions' => ['admissions.applications.view'], 'keywords' => 'admissions desk verification ocr'],
             ['label' => 'Admission cycles', 'route' => 'admission-cycles.index', 'icon' => 'calendar-range', 'permissions' => ['admissions.cycles.manage'], 'keywords' => 'seats quota intake'],
         ],
     ],
@@ -126,7 +127,7 @@ return [
         'label' => 'Examinations',
         'items' => [
             ['label' => 'Exam cycles', 'route' => 'exam-cycles.index', 'icon' => 'file-check', 'permissions' => ['exams.cycles.manage', 'exams.reports.view', 'exams.evaluation.enter', 'exams.results.process', 'exams.results.verify', 'exams.results.publish'], 'keywords' => 'exam timetable eligibility marks results'],
-            ['label' => 'Question papers', 'route' => 'question-papers.index', 'icon' => 'file-lock', 'permissions' => ['qbank.papers.set', 'qbank.papers.review', 'qbank.papers.seal', 'qbank.papers.release', 'qbank.logs.view', 'qbank.papers.view'], 'keywords' => 'blueprint generate seal release print'],
+            ['label' => 'Question papers', 'route' => 'question-papers.index', 'icon' => 'file-lock', 'badge' => 'papers-to-review', 'permissions' => ['qbank.papers.set', 'qbank.papers.review', 'qbank.papers.seal', 'qbank.papers.release', 'qbank.logs.view', 'qbank.papers.view'], 'keywords' => 'blueprint generate seal release print'],
             ['label' => 'Revaluation', 'route' => 'revaluations.index', 'icon' => 'refresh-cw', 'permissions' => ['exams.revaluation.manage'], 'keywords' => 'revaluation exam marks'],
         ],
     ],
