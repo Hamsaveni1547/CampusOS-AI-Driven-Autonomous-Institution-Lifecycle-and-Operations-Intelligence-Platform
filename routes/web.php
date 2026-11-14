@@ -235,6 +235,7 @@ Route::middleware(['campus.auth'])->group(function (): void {
             Route::livewire('timetable-view', Timetable\Viewer::class)->name('timetable-view.index');
         });
         Route::livewire('periods', Timetable\Periods::class)->middleware('permission:timetable.manage')->name('periods.index');
+        Route::livewire('timetables-generate', Timetable\Generate::class)->middleware('permission:timetable.manage')->name('timetables.generate');
 
         // Students
         Route::livewire('my-record', Students\MyRecord::class)->name('my-record.show');

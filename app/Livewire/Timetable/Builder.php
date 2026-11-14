@@ -88,6 +88,20 @@ class Builder extends Component
         $this->callApi(fn () => $this->api()->delete('timetable-entries/'.$this->entryId), onSuccess: fn () => $this->dispatch('close-dialog', 'cell-form'));
     }
 
+    public function toggleLock(): void
+    {
+        $entry = collect($this->timetable()['entries'])->firstWhere('id', $this->entryId);
+
+        if ($entry === null) {
+            return;
+        }
+
+        $this->callApi(fn () => $this->api()->post('timetable-entries/'.$this->entryId.'/lock', ['locked' => ! ($entry['is_locked'] ?? false)]), onSuccess: function (): void {
+            $this->dispatch('close-dialog', 'cell-form');
+            $this->toast('success', __('Saved'), __('Locked periods stay when the timetable is generated again.'));
+        });
+    }
+
     public function publish(): void
     {
         $this->callApi(fn () => $this->api()->post('timetables/'.$this->timetableId.'/publish'), onSuccess: fn () => $this->toast('success', __('Timetable published'), __('Students and teachers can see it now.')));

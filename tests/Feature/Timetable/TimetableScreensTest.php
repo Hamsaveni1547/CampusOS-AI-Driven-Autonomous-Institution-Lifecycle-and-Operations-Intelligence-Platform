@@ -3,6 +3,7 @@
 namespace Tests\Feature\Timetable;
 
 use App\Livewire\Timetable\Builder;
+use App\Livewire\Timetable\Generate;
 use App\Livewire\Timetable\MyTimetable;
 use App\Livewire\Timetable\Periods;
 use App\Livewire\Timetable\Viewer;
@@ -44,6 +45,47 @@ class TimetableScreensTest extends TestCase
     private function entry(): array
     {
         return ['id' => 'en1', 'day_of_week' => 1, 'slot_id' => 'p1', 'class_id' => 'os1', 'course' => ['code' => '21CS51', 'title' => 'DBMS'], 'section' => 'BE-CSE 2026 A', 'component' => 'theory', 'teacher' => ['id' => 'e1', 'name' => 'Dr. Kavya'], 'room' => ['id' => 'r1', 'code' => 'B-101'], 'slot' => 'P1', 'starts_at' => '09:00', 'ends_at' => '10:00'];
+    }
+
+    public function test_generator_runs_and_reports_then_availability_and_utilisation(): void
+    {
+        $report = ['placed' => 70, 'required' => 72, 'quality' => 97, 'duration_ms' => 980, 'skipped' => [['section' => 'BE-CS 2023 A', 'reason' => 'Already published: unpublish it to regenerate.']], 'sections' => [
+            ['section' => 'BE-AIDS 2025 A', 'timetable_id' => 'tt1', 'placed' => 16, 'required' => 18, 'unplaced' => [['course' => '22AI51 DBMS', 'component' => 'lab', 'teacher' => 'Dr. Rao', 'periods' => 2, 'reason' => 'No free laboratory big enough at the free times.']]],
+        ]];
+        Http::fake([
+            self::API.'terms*' => Http::response(['data' => [['id' => 't1', 'name' => 'Odd 2026', 'is_current' => true, 'starts_on' => '2026-08-01']]]),
+            self::API.'departments*' => Http::response(['data' => [['id' => 'd1', 'code' => 'AIDS', 'name' => 'AI & DS']]]),
+            self::API.'employees/e1/availability' => fn (Request $r) => Http::response(['data' => ['employee' => ['id' => 'e1', 'name' => 'Dr. Rao'], 'days' => [1, 2], 'slots' => [['id' => 'p1', 'label' => 'P1', 'starts_at' => '09:00', 'ends_at' => '10:00', 'is_break' => false]], 'unavailable' => $r->method() === 'GET' ? [['day' => 1, 'slot_id' => 'p1']] : []]]),
+            self::API.'employees*' => Http::response(['data' => [['id' => 'e1', 'name' => 'Dr. Rao', 'employee_code' => 'E1', 'department' => ['name' => 'AI & DS']]], 'meta' => ['total' => 1]]),
+            self::API.'timetable-generations' => fn (Request $r) => $r->method() === 'POST' ? Http::response(['data' => ['id' => 'g1', 'term' => 'Odd 2026', 'department' => 'AI & DS', 'seed' => 42, 'options' => [], 'report' => $report, 'created_at' => now()->toIso8601String()]], 201) : Http::response(['data' => []]),
+            self::API.'timetable-reports/utilisation*' => Http::response(['data' => ['capacity' => 36, 'rows' => [['id' => 'e1', 'name' => 'Dr. Rao', 'used' => 30, 'percent' => 83]]]]),
+        ]);
+
+        Livewire::test(Generate::class)
+            ->set('form.department_id', 'd1')->set('form.seed', '42')
+            ->call('generate')
+            ->assertSee('70 / 72')->assertSee('No free laboratory big enough')->assertSee('Already published')
+            ->set('tab', 'availability')->set('teacher', 'e1')
+            ->assertSet('cells', ['1:p1' => true])
+            ->set('cells.2:p1', true)
+            ->call('saveAvailability')
+            ->set('tab', 'usage')
+            ->assertSee('Dr. Rao')->assertSee('30 · 83%');
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), 'timetable-generations') && $r['department_id'] === 'd1' && $r['seed'] === 42 && $r['overwrite'] === true);
+        Http::assertSent(fn (Request $r) => $r->method() === 'PUT' && $r['cells'] === [['day' => 1, 'slot_id' => 'p1'], ['day' => 2, 'slot_id' => 'p1']]);
+    }
+
+    public function test_builder_locks_a_period(): void
+    {
+        Http::fake([
+            self::API.'rooms*' => Http::response(['data' => [], 'meta' => ['total' => 0]]),
+            self::API.'timetable-entries/en1/lock' => Http::response(['data' => ['id' => 'en1', 'is_locked' => true]]),
+            self::API.'timetables/tt1' => Http::response(['data' => $this->timetable('draft', [[...$this->entry(), 'is_locked' => false, 'generated' => true]])]),
+        ]);
+
+        Livewire::test(Builder::class, ['timetable' => 'tt1'])->call('openCell', 1, 'p1')->assertSee('Lock')->call('toggleLock');
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'en1/lock') && $r['locked'] === true);
     }
 
     public function test_period_template_editor_adds_slots_in_sequence(): void

@@ -48,7 +48,7 @@
                                 @elseif ($entry)
                                     <button type="button" @if ($can['manage']) wire:click="openCell({{ $day }}, '{{ $slot['id'] }}')" @endif
                                         @class(['h-full w-full rounded-md px-2 py-1 text-left', 'bg-primary-soft hover:ring-1 hover:ring-primary' => ! in_array($entry['id'], $clashIds, true), 'bg-danger-soft ring-1 ring-danger' => in_array($entry['id'], $clashIds, true), 'cursor-default' => ! $can['manage']])>
-                                        <span class="block font-mono text-xs font-semibold text-primary-ink">{{ $entry['course']['code'] }}</span>
+                                        <span class="flex items-center justify-between gap-1 font-mono text-xs font-semibold text-primary-ink">{{ $entry['course']['code'] }}@if ($entry['is_locked'] ?? false)<x-ui.icon name="lock" class="size-3" :label="__('Locked')" />@endif</span>
                                         <span class="block truncate text-xs text-ink">{{ $entry['teacher']['name'] ?? __('No teacher') }}</span>
                                         <span class="block text-[11px] text-ink-muted">{{ $entry['room']['code'] ?? '' }}@if ($entry['component'] !== 'theory') · {{ \App\Support\Format::label($entry['component']) }}@endif</span>
                                     </button>
@@ -84,7 +84,10 @@
                 @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
             </form>
             <x-slot:footer>
-                @if ($entryId)<x-ui.button variant="ghost" class="mr-auto text-danger" wire:click="clearCell" loading="clearCell">{{ __('Clear') }}</x-ui.button>@endif
+                @if ($entryId)
+                    <x-ui.button variant="ghost" class="text-danger" wire:click="clearCell" loading="clearCell">{{ __('Clear') }}</x-ui.button>
+                    <x-ui.button variant="ghost" class="mr-auto" icon="lock" wire:click="toggleLock" loading="toggleLock">{{ (collect($timetable['entries'] ?? [])->firstWhere('id', $entryId)['is_locked'] ?? false) ? __('Unlock') : __('Lock') }}</x-ui.button>
+                @endif
                 <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'cell-form')">{{ __('Cancel') }}</x-ui.button>
                 <x-ui.button type="submit" form="cell-form" loading="saveCell">{{ __('Save') }}</x-ui.button>
             </x-slot:footer>
