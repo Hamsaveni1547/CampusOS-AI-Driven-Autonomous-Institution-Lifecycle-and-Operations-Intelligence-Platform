@@ -16,6 +16,8 @@ class DocumentDownloadController extends Controller
         'payslip' => 'payslips/%s/pdf',
         'hall-ticket' => 'me/hall-ticket/%s/pdf',
         'grade-card' => 'me/grade-card/%s/pdf',
+        'question-paper' => 'question-papers/%s/pdf',
+        'answer-key' => 'question-papers/%s/answer-key.pdf',
     ];
 
     public function __invoke(string $type, string $id, CampusApi $api): Response

@@ -3,6 +3,8 @@
         <x-slot:meta><x-ui.status-badge :status="$paper['status']" /></x-slot:meta>
         <x-slot:actions>
             @if ($paper['can']['view'])
+                <x-ui.button variant="secondary" icon="printer" :href="route('documents.pdf', ['type' => 'question-paper', 'id' => $paper['id']])" target="_blank">{{ __('Print paper') }}</x-ui.button>
+                <x-ui.button variant="secondary" icon="key-round" :href="route('documents.pdf', ['type' => 'answer-key', 'id' => $paper['id']])" target="_blank">{{ __('Answer key') }}</x-ui.button>
                 <x-ui.button variant="secondary" :icon="$showContent ? 'eye-off' : 'eye'" wire:click="$toggle('showContent')">{{ $showContent ? __('Hide paper') : __('Open paper') }}</x-ui.button>
             @endif
             @if ($paper['can']['submit'])<x-ui.button icon="send" wire:click="step('submit')">{{ __('Submit for review') }}</x-ui.button>@endif

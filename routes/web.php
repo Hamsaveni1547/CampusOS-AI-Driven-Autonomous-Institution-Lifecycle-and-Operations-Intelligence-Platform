@@ -48,6 +48,7 @@ use App\Livewire\Mentoring\MenteeShow;
 use App\Livewire\Mentoring\MyMentees;
 use App\Livewire\Mentoring\MyMentor;
 use App\Livewire\Notifications;
+use App\Livewire\PaperSetting;
 use App\Livewire\Payroll;
 use App\Livewire\Platform;
 use App\Livewire\QuestionBank;
@@ -107,7 +108,7 @@ Route::middleware(['campus.auth'])->group(function (): void {
         });
 
         Route::get('files/{file}/download', FileDownloadController::class)->where('file', '[0-9A-Za-z]{26}')->name('files.download');
-        Route::get('documents/{type}/{id}.pdf', DocumentDownloadController::class)->where(['type' => 'receipt|payslip|hall-ticket|grade-card', 'id' => '[0-9A-Za-z]{26}'])->name('documents.pdf');
+        Route::get('documents/{type}/{id}.pdf', DocumentDownloadController::class)->where(['type' => 'receipt|payslip|hall-ticket|grade-card|question-paper|answer-key', 'id' => '[0-9A-Za-z]{26}'])->name('documents.pdf');
 
         // Academic structure: lists are open to members; changes need the manage permission.
         Route::livewire('departments', Academic\Departments\Index::class)->name('departments.index');
@@ -174,6 +175,9 @@ Route::middleware(['campus.auth'])->group(function (): void {
 
         // Question bank and papers
         Route::livewire('question-bank', QuestionBank\Questions::class)->middleware('permission:qbank.questions.contribute,qbank.questions.manage,qbank.papers.set,qbank.papers.review')->name('question-bank.index');
+        Route::livewire('paper-setting', PaperSetting\Index::class)->name('paper-setting.index');
+        Route::livewire('paper-setting/{request}', PaperSetting\Board::class)->middleware('permission:qbank.requests.manage')->name('paper-setting.show');
+        Route::livewire('paper-setting/{request}/mine', PaperSetting\Mine::class)->name('paper-setting.mine');
         Route::livewire('question-papers', QuestionBank\Papers::class)->middleware('permission:qbank.papers.set,qbank.papers.review,qbank.papers.seal,qbank.papers.release,qbank.logs.view,qbank.papers.view')->name('question-papers.index');
         Route::livewire('question-papers/{paper}', QuestionBank\PaperShow::class)->middleware('permission:qbank.papers.set,qbank.papers.review,qbank.papers.seal,qbank.papers.release,qbank.logs.view,qbank.papers.view')->name('question-papers.show');
 
