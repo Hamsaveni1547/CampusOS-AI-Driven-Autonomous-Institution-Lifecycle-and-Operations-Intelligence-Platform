@@ -4,6 +4,7 @@ namespace Tests\Feature\QuestionBank;
 
 use App\Livewire\QuestionBank\Papers;
 use App\Livewire\QuestionBank\PaperShow;
+use App\Livewire\QuestionBank\PatternBuilder;
 use App\Livewire\QuestionBank\QuestionEditor;
 use App\Livewire\QuestionBank\Questions;
 use Illuminate\Http\Client\Request;
@@ -125,22 +126,87 @@ class QuestionBankScreensTest extends TestCase
         ]);
 
         Livewire::withQueryParams(['course' => 'c1'])->test(Papers::class)
-            ->assertSee('End-term')
-            ->assertSee('Set A')
-            ->call('openBlueprint')
-            ->set('blueprint.name', 'Mid-term')
-            ->call('addSection')
-            ->set('blueprint.sections.1.name', 'Part B')
-            ->set('blueprint.sections.1.attempt', '3')
-            ->call('saveBlueprint')
-            ->assertHasNoErrors()
+            ->assertSee('Paper patterns')->assertSee('End-term')->assertSee('Set A')
+            ->assertSee(route('paper-patterns.create', ['course' => 'c1']))->assertSee(route('paper-patterns.edit', 'bp1'))
             ->call('openGenerate', 'bp1')
             ->set('generation.sets', 2)
             ->set('generation.exam_schedule_id', 'sc1')
             ->call('generate');
 
-        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), 'courses/c1/paper-blueprints') && count($r['sections']) === 2 && $r['sections'][1]['attempt'] === 3 && $r['sections'][0]['attempt'] === null);
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'bp1/generate') && $r['sets'] === 2 && $r['exam_schedule_id'] === 'sc1');
+    }
+
+    /**
+     * Fake of POST paper-patterns/check: numbers questions and parts, adds marks (answer-all sections, one per OR pair)
+     * and reports a marks mismatch, like the API.
+     */
+    private function fakePatternCheck(): \Closure
+    {
+        return function (Request $r) {
+            $structure = $r['structure'];
+            $n = 0;
+            $sectionMarks = [];
+            foreach ($structure['sections'] as $s => &$section) {
+                $groups = [];
+                $sum = 0;
+                foreach ($section['slots'] as &$slot) {
+                    $slot['number'] = ++$n;
+                    $slot['marks'] = $slot['parts'] !== [] ? array_sum(array_column($slot['parts'], 'marks')) : $slot['marks'];
+                    foreach ($slot['parts'] as $i => &$part) {
+                        $part['label'] = chr(97 + $i);
+                    }
+                    unset($part);
+                    if ($slot['group'] !== null) {
+                        $groups[$slot['group']] = $slot['marks'];
+                    } else {
+                        $sum += $slot['marks'];
+                    }
+                }
+                unset($slot);
+                $sectionMarks[$s] = $sum + array_sum($groups);
+            }
+            unset($section);
+            $answerable = array_sum($sectionMarks);
+            $issues = abs($answerable - $structure['max_marks']) > 0.001 ? [['path' => 'max_marks', 'message' => "Students answer {$answerable} marks, but the maximum is {$structure['max_marks']}."]] : [];
+
+            return Http::response(['data' => ['structure' => $structure, 'issues' => $issues, 'answerable_marks' => $answerable, 'section_marks' => $sectionMarks, 'printed_marks' => $answerable, 'questions' => $n, 'places' => $n, 'instructions' => ['Part A: answer all questions.', "M: Marks, L: Bloom's level, C: Course outcome."]]]);
+        };
+    }
+
+    public function test_pattern_builder_makes_mixed_marks_or_pairs_and_parts_with_a_live_check(): void
+    {
+        Http::fake([
+            self::API.'paper-patterns/check' => $this->fakePatternCheck(),
+            self::API.'qbank/pattern-templates' => Http::response(['data' => [['key' => 'ia_50', 'name' => 'Internal assessment test · 50 marks', 'description' => 'Part A and Part B', 'duration_minutes' => 90, 'structure' => ['exam_kind' => 'ia_test', 'max_marks' => 50, 'sections' => []], 'summary' => []]]]),
+            self::API.'courses/c1/question-form' => Http::response(['data' => ['course' => ['id' => 'c1', 'code' => '21CS51', 'title' => 'DBMS'], 'units' => [['number' => 1, 'title' => 'ER model', 'topics' => []]], 'outcomes' => [['code' => 'CO1', 'description' => 'Model data', 'bloom_level' => 'apply']]]]),
+            self::API.'courses/c1/paper-patterns' => Http::response(['data' => ['id' => 'bp9']], 201),
+        ]);
+
+        Livewire::withQueryParams(['course' => 'c1'])->test(PatternBuilder::class)
+            ->assertSee('Internal assessment test · 50 marks')->assertSee('A4 outline')
+            ->set('name', 'IA-2 · 24 marks')
+            ->set('p.sections.0.slots.0.marks', 2)
+            ->call('addSlot', 0)->set('p.sections.0.slots.1.marks', 5)
+            ->call('addPair', 0)->assertSet('p.sections.0.rule_type', 'either_or')
+            ->call('addSlot', 0)->call('addPart', 0, 4)->call('addPart', 0, 4)
+            ->set('p.sections.0.slots.4.parts.1.marks', 2)->set('p.sections.0.slots.4.unit', '1')
+            ->assertSee('24 / 0')->assertSee('but the maximum is 0')
+            ->assertSee('OR')
+            ->call('matchMarks')->assertSet('p.max_marks', 24)
+            ->assertSee('The pattern is complete and adds up.')
+            ->call('save')
+            ->assertRedirect(route('question-papers.index', ['course' => 'c1']));
+
+        Http::assertSent(function (Request $r) {
+            if ($r->method() !== 'POST' || ! str_ends_with($r->url(), 'courses/c1/paper-patterns')) {
+                return false;
+            }
+            $slots = $r['structure']['sections'][0]['slots'];
+
+            return $r['name'] === 'IA-2 · 24 marks' && $r['structure']['max_marks'] === 24.0 && $r['structure']['sections'][0]['rule'] === ['type' => 'either_or']
+                && $slots[2]['group'] === '1' && $slots[3]['group'] === '1' && $slots[4]['marks'] === null
+                && array_column($slots[4]['parts'], 'marks') === [5.0, 2.0] && $slots[4]['constraints'] === ['units' => [1]];
+        });
     }
 
     public function test_paper_is_opened_reviewed_and_logged(): void

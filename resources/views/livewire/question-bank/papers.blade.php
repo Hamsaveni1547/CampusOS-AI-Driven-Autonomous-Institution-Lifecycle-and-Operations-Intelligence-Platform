@@ -4,9 +4,9 @@
     <div class="mb-6 w-72"><x-ui.select wire:model.live="course" :options="$courses" :placeholder="__('All courses')" /></div>
 
     @if ($course !== '' && ($canSet || $blueprints !== []))
-        <x-ui.card class="mb-6" :title="__('Blueprints')" :padding="false">
+        <x-ui.card class="mb-6" :title="__('Paper patterns')" :padding="false">
             @if ($canSet)
-                <x-slot:actions><x-ui.button size="sm" icon="plus" wire:click="openBlueprint">{{ __('New blueprint') }}</x-ui.button></x-slot:actions>
+                <x-slot:actions><x-ui.button size="sm" icon="plus" :href="route('paper-patterns.create', ['course' => $course])">{{ __('New pattern') }}</x-ui.button></x-slot:actions>
             @endif
             @forelse ($blueprints as $bp)
                 <div wire:key="bp-{{ $bp['id'] }}" class="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3 text-sm last:border-0">
@@ -16,12 +16,12 @@
                     </span>
                     @if ($canSet)
                         <x-ui.button size="sm" icon="sparkles" wire:click="openGenerate('{{ $bp['id'] }}')">{{ __('Generate') }}</x-ui.button>
-                        <x-ui.button size="sm" variant="ghost" icon="pencil" wire:click="openBlueprint('{{ $bp['id'] }}')"><span class="sr-only">{{ __('Edit') }}</span></x-ui.button>
-                        <x-ui.button size="sm" variant="ghost" icon="trash-2" wire:click="deleteBlueprint('{{ $bp['id'] }}')" wire:confirm="{{ __('Delete this blueprint?') }}"><span class="sr-only">{{ __('Delete') }}</span></x-ui.button>
+                        <x-ui.button size="sm" variant="ghost" icon="pencil" :href="route('paper-patterns.edit', $bp['id'])"><span class="sr-only">{{ __('Edit') }}</span></x-ui.button>
+                        <x-ui.button size="sm" variant="ghost" icon="trash-2" wire:click="deleteBlueprint('{{ $bp['id'] }}')" wire:confirm="{{ __('Delete this pattern?') }}"><span class="sr-only">{{ __('Delete') }}</span></x-ui.button>
                     @endif
                 </div>
             @empty
-                <p class="px-5 py-3 text-sm text-ink-muted">{{ __('No blueprints yet. A blueprint sets the parts, question types and marks of a paper.') }}</p>
+                <p class="px-5 py-3 text-sm text-ink-muted">{{ __('No patterns yet. A pattern sets the sections, questions, marks and choices of a paper.') }}</p>
             @endforelse
         </x-ui.card>
     @endif
@@ -48,32 +48,6 @@
         <x-slot:emptyState><x-ui.empty-state compact icon="file-lock" :title="__('No question papers')" /></x-slot:emptyState>
         <x-slot:footer><x-ui.pagination :page="$rows" /></x-slot:footer>
     </x-ui.table>
-
-    <x-ui.modal name="blueprint-form" :title="($blueprint['id'] ?? null) ? __('Edit blueprint') : __('New blueprint')" size="lg">
-        <form wire:submit="saveBlueprint" id="blueprint-form-el" class="space-y-4">
-            <div class="grid gap-4 sm:grid-cols-3">
-                <x-ui.input :label="__('Name')" wire:model="blueprint.name" required :hint="__('e.g. End-term 60 marks')" />
-                <x-ui.input type="number" min="15" :label="__('Duration (minutes)')" wire:model="blueprint.duration_minutes" required />
-                <x-ui.input type="number" min="0" :label="__('Avoid questions of last N papers')" wire:model="blueprint.avoid_recent_papers" required />
-            </div>
-            @foreach ($blueprint['sections'] ?? [] as $i => $section)
-                <div wire:key="sec-{{ $i }}" class="grid items-end gap-2 rounded-md border border-line p-3 sm:grid-cols-[1fr_9rem_5rem_5rem_5rem_auto]">
-                    <x-ui.input :label="__('Part')" wire:model="blueprint.sections.{{ $i }}.name" required />
-                    <x-ui.select :label="__('Type')" wire:model="blueprint.sections.{{ $i }}.type" :options="$types" required />
-                    <x-ui.input type="number" step="0.5" min="0.5" :label="__('Marks')" wire:model="blueprint.sections.{{ $i }}.marks" required />
-                    <x-ui.input type="number" min="1" :label="__('Questions')" wire:model="blueprint.sections.{{ $i }}.count" required />
-                    <x-ui.input type="number" min="1" :label="__('Attempt')" wire:model="blueprint.sections.{{ $i }}.attempt" optional />
-                    <x-ui.button size="sm" variant="ghost" icon="trash-2" wire:click="removeSection({{ $i }})"><span class="sr-only">{{ __('Remove') }}</span></x-ui.button>
-                </div>
-            @endforeach
-            <x-ui.button size="sm" variant="secondary" icon="plus" wire:click="addSection">{{ __('Add part') }}</x-ui.button>
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
-        </form>
-        <x-slot:footer>
-            <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'blueprint-form')">{{ __('Cancel') }}</x-ui.button>
-            <x-ui.button type="submit" form="blueprint-form-el" loading="saveBlueprint">{{ __('Save') }}</x-ui.button>
-        </x-slot:footer>
-    </x-ui.modal>
 
     <x-ui.modal name="generate" :title="__('Generate papers')" size="sm">
         <form wire:submit="generate" id="generate-form" class="space-y-4">
