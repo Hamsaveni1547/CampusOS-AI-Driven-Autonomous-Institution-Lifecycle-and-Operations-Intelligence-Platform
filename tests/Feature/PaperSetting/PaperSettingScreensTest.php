@@ -5,6 +5,7 @@ namespace Tests\Feature\PaperSetting;
 use App\Livewire\PaperSetting\Board;
 use App\Livewire\PaperSetting\Index;
 use App\Livewire\PaperSetting\Mine;
+use App\Livewire\PaperSetting\NewRequest;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ViewErrorBag;
@@ -47,17 +48,23 @@ class PaperSettingScreensTest extends TestCase
             self::API.'paper-requests' => fn (Request $r) => $r->method() === 'POST' ? Http::response(['data' => ['id' => 'pr1']], 201) : Http::response(['data' => ['requests' => [[...self::SUMMARY, 'setters' => ['total' => 3, 'submitted' => 1]]], 'invitations' => []]]),
             self::API.'qbank/courses' => Http::response(['data' => [['id' => 'c1', 'code' => '21CS51', 'title' => 'DBMS']]]),
             self::API.'courses/c1/paper-blueprints' => Http::response(['data' => [['id' => 'bp1', 'name' => 'IA paper', 'total_marks' => 14.0]]]),
+            self::API.'courses/c1/upcoming-exams' => Http::response(['data' => []]),
+            self::API.'paper-patterns/bp1' => Http::response(['data' => ['id' => 'bp1', 'name' => 'IA paper', 'answerable_marks' => 14.0, 'places' => 3, 'issues' => []]]),
             self::API.'employees*' => Http::response(['data' => [['id' => 'e1', 'name' => 'Dr. Asha', 'employee_code' => 'E1', 'department' => ['name' => 'CSE']], ['id' => 'e2', 'name' => 'Dr. Bala', 'employee_code' => 'E2', 'department' => ['name' => 'CSE']]], 'meta' => ['total' => 2]]),
         ]);
 
-        Livewire::test(Index::class)
-            ->assertSee('1/3 submitted')
-            ->call('open')
-            ->set('form.course_id', 'c1')->set('form.blueprint_id', 'bp1')->set('form.title', 'IA2 paper')->set('form.min_submissions', 2)->set('form.setter_ids', ['e1', 'e2'])
-            ->call('create')
+        Livewire::test(Index::class)->assertSee('1/3 submitted')->assertSeeHtml(route('paper-setting.create'));
+
+        Livewire::test(NewRequest::class)
+            ->set('form.course_id', 'c1')->set('form.blueprint_id', 'bp1')
+            ->assertSee('Each setter writes')->assertSee('6 questions')
+            ->set('form.title', 'IA2 paper')->set('form.min_submissions', 2)->set('form.setter_ids', ['e1', 'e2'])
+            ->set('form.exam_title', '')->call('create')->assertHasErrors('form.exam_title')
+            ->set('form.exam_title', 'Second IA test')->call('create')
             ->assertRedirect(route('paper-setting.show', 'pr1'));
 
-        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r['setter_ids'] === ['e1', 'e2'] && $r['min_submissions'] === 2 && $r['blueprint_id'] === 'bp1');
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r['setter_ids'] === ['e1', 'e2'] && $r['min_submissions'] === 2 && $r['blueprint_id'] === 'bp1'
+            && $r['exam_title'] === 'Second IA test' && $r['starts_at'] === '10:00' && $r['margin'] === 2.0 && ! isset($r['exam_schedule_id']));
     }
 
     public function test_setter_adds_questions_and_submits(): void

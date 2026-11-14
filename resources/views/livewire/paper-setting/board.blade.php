@@ -1,14 +1,17 @@
 @php
     $submitted = collect($d['setters'])->where('status', 'submitted')->count();
     $canBuild = $d['status'] === 'open' && $submitted >= $d['min_submissions'];
+    $exam = $d['exam'] ?? null;
+    $examLine = $exam && $exam['date'] ? $exam['title'].' · '.\App\Support\Format::date($exam['date']).' '.$exam['starts_at'].'–'.$exam['ends_at'] : null;
     $units = collect($d['papers'])->flatMap(fn ($p) => array_keys($p['stats']['units']))->unique()->sort()->values();
     $outcomes = collect($d['papers'])->flatMap(fn ($p) => array_keys($p['stats']['outcomes']))->unique()->sort()->values();
 @endphp
 <div>
-    <x-ui.page-header :title="$d['title']" :description="$d['course']['code'].' '.$d['course']['title'].' · '.$d['blueprint']['name'].' · '.__('due :d', ['d' => \App\Support\Format::date($d['deadline'])])" :back="route('paper-setting.index')" :back-label="__('Paper setting')">
+    <x-ui.page-header :title="$d['title']" :description="$d['course']['code'].' '.$d['course']['title'].' · '.$d['blueprint']['name'].($examLine ? ' · '.$examLine : '').' · '.__('setters due :d', ['d' => \App\Support\Format::date($d['deadline'])])" :back="route('paper-setting.index')" :back-label="__('Paper setting')">
         <x-slot:meta><x-ui.status-badge :status="$d['status']" /></x-slot:meta>
         @if ($d['status'] === 'open')
             <x-slot:actions>
+                @if ($submitted < count($d['setters']))<x-ui.button variant="secondary" icon="bell" wire:click="remind" loading="remind">{{ __('Remind setters') }}</x-ui.button>@endif
                 <x-ui.button variant="secondary" icon="list-checks" wire:click="openManual" :disabled="! $canBuild">{{ __('Pick by hand') }}</x-ui.button>
                 <x-ui.button icon="wand-sparkles" wire:click="generate(3)" loading="generate" :disabled="! $canBuild">{{ __('Generate 3 papers') }}</x-ui.button>
             </x-slot:actions>
@@ -26,6 +29,7 @@
                     <span><span class="font-medium text-ink">{{ $s['name'] }}</span><span class="block text-xs text-ink-muted">{{ trans_choice(':n question|:n questions', $s['questions'], ['n' => $s['questions']]) }}@if ($s['submitted_at']) · {{ __('submitted :d', ['d' => \App\Support\Format::date($s['submitted_at'])]) }}@endif</span></span>
                     <span class="flex flex-wrap items-center gap-1.5">
                         @foreach ($s['coverage']['sections'] as $c)<x-ui.badge wire:key="bsc-{{ $s['id'] }}-{{ $loop->index }}" size="sm" :tone="$c['ok'] ? 'success' : 'neutral'">{{ $c['name'] }} {{ $c['available'] }}/{{ $c['needed'] }}</x-ui.badge>@endforeach
+                        @isset($s['demand'])<x-ui.badge wire:key="bsd-{{ $s['id'] }}" size="sm" :tone="$s['demand']['complete'] ? 'success' : 'warning'">{{ __(':h/:n asked', ['h' => $s['demand']['have'], 'n' => $s['demand']['needed']]) }}</x-ui.badge>@endisset
                         <x-ui.status-badge size="sm" :status="$s['status']" />
                     </span>
                 </div>

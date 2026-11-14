@@ -69,6 +69,11 @@ class Board extends Component
         });
     }
 
+    public function remind(): void
+    {
+        $this->callApi(fn () => $this->api()->post($this->path('remind')), onSuccess: fn ($r) => $this->toast('success', trans_choice(':n setter reminded|:n setters reminded', $r->data()['reminded'], ['n' => $r->data()['reminded']])));
+    }
+
     public function open(string $paperId): void
     {
         $this->preview = (array) $this->api()->get($this->path('papers/'.$paperId))->data();

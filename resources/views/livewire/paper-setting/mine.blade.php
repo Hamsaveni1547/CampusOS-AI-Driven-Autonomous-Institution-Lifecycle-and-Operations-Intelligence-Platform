@@ -1,6 +1,6 @@
 @php($editable = $d['status'] === 'open' && $d['my_status'] !== 'submitted')
 <div>
-    <x-ui.page-header :title="$d['title']" :description="$d['course']['code'].' '.$d['course']['title'].' · '.__('due :d', ['d' => \App\Support\Format::date($d['deadline'])])" :back="route('paper-setting.index')" :back-label="__('Paper setting')">
+    <x-ui.page-header :title="$d['title']" :description="$d['course']['code'].' '.$d['course']['title'].(isset($d['exam']['title']) && $d['exam']['title'] !== '' ? ' · '.$d['exam']['title'] : '').' · '.__('due :d', ['d' => \App\Support\Format::date($d['deadline'])])" :back="route('paper-setting.index')" :back-label="__('Paper setting')">
         <x-slot:meta><x-ui.status-badge :status="$d['my_status']" /></x-slot:meta>
         @if ($editable)
             <x-slot:actions>
@@ -13,7 +13,20 @@
     @if ($d['instructions'])<x-ui.alert class="mb-6" tone="info">{{ $d['instructions'] }}</x-ui.alert>@endif
 
     <div class="grid gap-6 lg:grid-cols-3">
-        <x-ui.card :title="__('Coverage of :b', ['b' => $d['blueprint']['name']])" :description="__('Questions that fit each part of the paper.')">
+        <x-ui.card :title="__('What to write')" :description="__('From the :b pattern. Each question counts towards one row.', ['b' => $d['blueprint']['name']])">
+            @isset($d['demand'])
+                <ul class="mb-4 space-y-2 text-sm">
+                    @foreach ($d['demand']['rows'] as $row)
+                        @php($limits = array_filter([$row['type'] ? ($types[$row['type']] ?? $row['type']) : null, $row['units'] ? __('Unit :u', ['u' => implode('/', $row['units'])]) : null, $row['cos'] ? implode('/', $row['cos']) : null, $row['bloom'] ? implode('/', $row['bloom']) : null, $row['difficulty']]))
+                        <li wire:key="dm-{{ $loop->index }}" class="flex items-center justify-between gap-2">
+                            <span class="flex items-center gap-1.5"><x-ui.icon :name="$row['have'] >= $row['needed'] ? 'circle-check' : 'circle-dashed'" @class(['size-4', 'text-success' => $row['have'] >= $row['needed'], 'text-ink-subtle' => $row['have'] < $row['needed']]) />{{ __(':m-mark', ['m' => $row['marks'] + 0]) }}@if ($limits) <span class="text-xs text-ink-muted">{{ implode(' · ', $limits) }}</span>@endif</span>
+                            <span class="text-ink-muted">{{ $row['have'] }} / {{ $row['needed'] }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+                @if ($d['demand']['complete'])<p class="mb-3 text-sm text-success">{{ __('You have written everything asked. Submit when ready.') }}</p>@endif
+            @endisset
+            <p class="mb-2 text-xs font-medium uppercase text-ink-subtle">{{ __('By part of the paper') }}</p>
             <ul class="space-y-2 text-sm">
                 @foreach ($d['coverage']['sections'] as $s)
                     <li wire:key="cv-{{ $loop->index }}" class="flex items-center justify-between gap-2">
