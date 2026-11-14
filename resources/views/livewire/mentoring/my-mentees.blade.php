@@ -14,6 +14,7 @@
                     <x-ui.tr wire:key="me-{{ $m['id'] }}">
                         <x-ui.td primary><a href="{{ route('mentees.show', $m['id']) }}" wire:navigate class="font-medium text-ink hover:underline">{{ $m['name'] }}</a><span class="block text-xs text-ink-subtle">{{ $m['register_no'] }} · {{ $m['section'] }}</span></x-ui.td>
                         <x-ui.td :label="__('Flags')">
+                            <x-mentoring.risk-badge :risk="$m['risk'] ?? null" class="mb-1 mr-1" />
                             @forelse ($m['reasons'] as $r)<x-ui.badge wire:key="mf-{{ $m['id'] }}-{{ $loop->index }}" size="sm" tone="warning" class="mb-1 mr-1">{{ $r }}</x-ui.badge>@empty<span class="text-xs text-success">{{ __('All good') }}</span>@endforelse
                         </x-ui.td>
                     </x-ui.tr>

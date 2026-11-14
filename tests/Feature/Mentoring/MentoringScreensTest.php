@@ -101,6 +101,53 @@ class MentoringScreensTest extends TestCase
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'student-concerns/c1') && $r['resolve'] === true);
     }
 
+    public function test_mentor_sees_risk_gets_an_ai_action_plan_and_saves_it_as_a_note(): void
+    {
+        $this->signIn(['permissions' => ['mentoring.mentor'], 'roles' => ['faculty']]);
+        $risk = ['score' => 63, 'level' => 'high', 'trend' => 12, 'reasons' => ['Attendance 62.5%, short in 2 course(s) (+30)', 'Internal marks 38% this semester (+30)'], 'factors' => [], 'computed_at' => '2026-11-14T02:30:00+05:30'];
+        Http::fake([
+            self::API.'ai/status' => Http::response(['data' => ['configured' => true, 'mentoring' => true]]),
+            self::API.'mentees/st1/action-plan' => Http::response(['data' => ['risk' => $risk, 'summary' => 'Attendance and marks both dropped.', 'goals' => ['Reach 75% attendance'], 'weekly' => ['Week 1: meet each subject teacher'], 'talking_points' => ['What makes mornings hard?'], 'involve' => 'Call parents if no change in 2 weeks.']]),
+            self::API.'mentees/st1/notes' => Http::response(['data' => ['id' => 'n2']], 201),
+            self::API.'mentees/st1' => Http::response(['data' => [
+                'id' => 'st1', 'name' => 'Arjun Rao', 'register_no' => '1BI24CS001', 'programme' => 'BE CSE', 'section' => 'A', 'email' => 'arjun@x.test', 'phone' => null,
+                'flags' => [], 'risk' => $risk, 'mentor' => null, 'result' => null, 'fees' => ['balance' => 0, 'overdue' => 0],
+                'attendance' => [], 'guardians' => [], 'notes' => [], 'concerns' => [], 'meetings' => [],
+            ]]),
+        ]);
+
+        Livewire::test(MenteeShow::class, ['student' => 'st1'])
+            ->assertSee('High · 63')->assertSee('▲12')->assertSee('Internal marks 38% this semester (+30)')
+            ->call('suggestPlan')
+            ->assertSee('Reach 75% attendance')->assertSee('What makes mornings hard?')
+            ->call('savePlanAsNote')
+            ->assertSet('plan', null);
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'mentees/st1/notes') && str_contains($r['body'], '- Reach 75% attendance') && $r['visibility'] === 'shared');
+    }
+
+    public function test_at_risk_tab_filters_recalculates_and_explains(): void
+    {
+        $this->signIn(['permissions' => ['mentoring.reports.view'], 'roles' => ['hod']]);
+        Http::fake([
+            self::API.'ai/status' => Http::response(['data' => ['configured' => true, 'mentoring' => true]]),
+            self::API.'mentoring/at-risk/refresh' => Http::response(['data' => ['scored' => 120]]),
+            self::API.'mentoring/at-risk/insights*' => Http::response(['data' => ['counts' => ['high' => 6, 'medium' => 17, 'low' => 61, 'total' => 188], 'reasons' => ['Low attendance' => 20, 'Low internal marks' => 15], 'sections' => [], 'summary' => 'Most risk comes from attendance in 2025 batch A.', 'actions' => ['Run a remedial class for DBMS']]]),
+            self::API.'mentoring/at-risk*' => Http::response(['data' => [['id' => 'st1', 'name' => 'Arjun Rao', 'register_no' => '1BI24CS001', 'roll_no' => '01', 'programme' => 'BE-CS', 'section' => '2025 A', 'reasons' => ['Attendance 62.5% (+30)'], 'risk' => ['score' => 63, 'level' => 'high', 'trend' => null, 'reasons' => [], 'factors' => [], 'computed_at' => '2026-11-14T02:30:00+05:30'], 'mentor' => 'Kavya Shetty']]]),
+            self::API.'batches*' => Http::response(['data' => []]),
+            self::API.'sections*' => Http::response(['data' => []]),
+        ]);
+
+        Livewire::withQueryParams(['tab' => 'risk'])->test(Allocation::class)
+            ->assertSee('High · 63')->assertSee('Attendance 62.5% (+30)')
+            ->set('level', 'high')
+            ->call('refreshRisk')
+            ->call('explain')
+            ->assertSee('Most risk comes from attendance')->assertSee('Run a remedial class for DBMS')->assertSee('Low attendance: 20');
+
+        Http::assertSent(fn (Request $r) => str_contains(urldecode($r->url()), 'mentoring/at-risk?filter[level]=high'));
+    }
+
     public function test_student_requests_a_meeting(): void
     {
         $this->signIn(['roles' => ['student']]);

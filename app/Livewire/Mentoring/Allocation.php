@@ -3,6 +3,7 @@
 namespace App\Livewire\Mentoring;
 
 use App\Livewire\Concerns\InteractsWithApi;
+use App\Support\AiFeatures;
 use App\Support\Lookups;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -27,6 +28,14 @@ class Allocation extends Component
 
     #[Url(except: '')]
     public string $section = '';
+
+    #[Url(except: '')]
+    public string $level = '';
+
+    /** @var array<string, mixed>|null AI explanation of the at-risk list */
+    public ?array $insights = null;
+
+    public string $language = 'en';
 
     /** @var array<int, string> */
     public array $mentorIds = [];
@@ -62,6 +71,19 @@ class Allocation extends Component
         });
     }
 
+    public function refreshRisk(): void
+    {
+        $this->callApi(fn () => $this->api()->post('mentoring/at-risk/refresh', ['filter' => array_filter(['section' => $this->section])]), onSuccess: function ($response): void {
+            $this->insights = null;
+            $this->toast('success', __(':n students scored', ['n' => $response->data()['scored'] ?? 0]));
+        });
+    }
+
+    public function explain(): void
+    {
+        $this->callApi(fn () => $this->api()->get('mentoring/at-risk/insights', ['language' => $this->language, 'filter' => array_filter(['section' => $this->section])]), onSuccess: fn ($response) => $this->insights = (array) $response->data());
+    }
+
     public function render(): View
     {
         $lookups = app(Lookups::class);
@@ -72,8 +94,9 @@ class Allocation extends Component
             'sections' => $lookups->sections($this->batch ?: null),
             'teachers' => $canAllocate ? $lookups->teachers() : [],
             'students' => $this->tab === 'allocation' && $this->section !== '' ? (array) $this->api()->withoutCache(fn () => $this->api()->get('mentoring/assignments', ['filter' => ['section' => $this->section]]))->data() : [],
-            'atRisk' => $this->tab === 'risk' ? (array) $this->api()->withoutCache(fn () => $this->api()->get('mentoring/at-risk', ['filter' => array_filter(['section' => $this->section])]))->data() : [],
+            'atRisk' => $this->tab === 'risk' ? (array) $this->api()->withoutCache(fn () => $this->api()->get('mentoring/at-risk', ['filter' => array_filter(['section' => $this->section, 'level' => $this->level])]))->data() : [],
             'canAllocate' => $canAllocate,
+            'aiOn' => app(AiFeatures::class)->on('mentoring'),
         ]);
     }
 }

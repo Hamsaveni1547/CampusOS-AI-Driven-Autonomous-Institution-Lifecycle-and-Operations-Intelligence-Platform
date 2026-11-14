@@ -9,7 +9,33 @@
     <div class="mb-4 flex flex-wrap gap-3">
         <div class="w-56"><x-ui.select wire:model.live="batch" :options="$batches" :placeholder="__('Choose batch…')" /></div>
         <div class="w-32"><x-ui.select wire:model.live="section" :options="$sections" :placeholder="$tab === 'risk' ? __('All sections') : __('Section…')" /></div>
+        @if ($tab === 'risk')
+            <div class="w-40"><x-ui.select wire:model.live="level" :options="['high' => __('High risk'), 'medium' => __('Medium risk'), 'low' => __('Low risk')]" :placeholder="__('Any risk')" /></div>
+            <span class="ml-auto flex gap-2">
+                <x-ui.button variant="secondary" icon="refresh-cw" wire:click="refreshRisk" loading="refreshRisk">{{ __('Recalculate') }}</x-ui.button>
+                @if ($aiOn)<x-ai.button size="md" wire:click="explain" loading="explain">{{ __('Explain this list') }}</x-ai.button>@endif
+            </span>
+        @endif
     </div>
+
+    @if ($tab === 'risk' && $insights)
+        <x-ui.card class="mb-6 border-violet-300 dark:border-violet-700" :title="__('What the list shows')">
+            <x-slot:actions><x-ui.button size="sm" variant="ghost" icon="x" wire:click="$set('insights', null)"><span class="sr-only">{{ __('Close') }}</span></x-ui.button></x-slot:actions>
+            <div class="mb-4 flex flex-wrap gap-2">
+                <x-ui.badge tone="danger">{{ __(':n high', ['n' => $insights['counts']['high']]) }}</x-ui.badge>
+                <x-ui.badge tone="warning">{{ __(':n medium', ['n' => $insights['counts']['medium']]) }}</x-ui.badge>
+                <x-ui.badge>{{ __(':n low', ['n' => $insights['counts']['low']]) }}</x-ui.badge>
+                @foreach ($insights['reasons'] as $reason => $count)<x-ui.badge wire:key="ir-{{ $loop->index }}" size="sm" tone="info">{{ __($reason) }}: {{ $count }}</x-ui.badge>@endforeach
+            </div>
+            <p class="text-sm text-ink">{{ $insights['summary'] }}</p>
+            @if ($insights['actions'])
+                <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-ink">
+                    @foreach ($insights['actions'] as $action)<li wire:key="ia-{{ $loop->index }}">{{ $action }}</li>@endforeach
+                </ul>
+            @endif
+            <p class="mt-3 text-xs text-ink-subtle">{{ __('Written by AI from counts and reasons only; no student names were shared.') }}</p>
+        </x-ui.card>
+    @endif
 
     @if ($tab === 'allocation')
         @if ($section === '')
@@ -49,12 +75,14 @@
         <x-ui.table :empty="$atRisk === []">
             <x-slot:head>
                 <x-ui.th>{{ __('Student') }}</x-ui.th>
+                <x-ui.th>{{ __('Risk') }}</x-ui.th>
                 <x-ui.th>{{ __('Why') }}</x-ui.th>
                 <x-ui.th>{{ __('Mentor') }}</x-ui.th>
             </x-slot:head>
             @foreach ($atRisk as $s)
                 <x-ui.tr wire:key="ar-{{ $s['id'] }}">
                     <x-ui.td primary><a href="{{ route('mentees.show', $s['id']) }}" wire:navigate class="font-medium text-ink hover:underline">{{ $s['name'] }}</a><span class="block text-xs text-ink-subtle">{{ $s['register_no'] }} · {{ $s['section'] }}</span></x-ui.td>
+                    <x-ui.td :label="__('Risk')"><x-mentoring.risk-badge :risk="$s['risk'] ?? null" /></x-ui.td>
                     <x-ui.td :label="__('Why')">@foreach ($s['reasons'] as $r)<x-ui.badge wire:key="arr-{{ $s['id'] }}-{{ $loop->index }}" size="sm" tone="warning" class="mb-1 mr-1">{{ $r }}</x-ui.badge>@endforeach</x-ui.td>
                     <x-ui.td :label="__('Mentor')">{{ $s['mentor'] ?? __('Not assigned') }}</x-ui.td>
                 </x-ui.tr>

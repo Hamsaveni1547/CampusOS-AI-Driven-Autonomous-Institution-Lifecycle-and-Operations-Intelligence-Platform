@@ -3,6 +3,7 @@
 namespace App\Livewire\Mentoring;
 
 use App\Livewire\Concerns\InteractsWithApi;
+use App\Support\AiFeatures;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -27,6 +28,39 @@ class MenteeShow extends Component
 
     /** @var array<string, string> */
     public array $resolution = ['id' => '', 'outcome' => ''];
+
+    /** @var array<string, mixed>|null AI action plan */
+    public ?array $plan = null;
+
+    public string $language = 'en';
+
+    public function suggestPlan(): void
+    {
+        $this->callApi(fn () => $this->api()->post('mentees/'.$this->studentId.'/action-plan', ['language' => $this->language]), onSuccess: fn ($response) => $this->plan = (array) $response->data());
+    }
+
+    /**
+     * Keep the AI plan as a shared mentoring note (the mentor may edit it later in a new note).
+     */
+    public function savePlanAsNote(): void
+    {
+        if ($this->plan === null) {
+            return;
+        }
+
+        $lines = array_merge(
+            [__('Action plan (AI draft, reviewed by mentor)'), $this->plan['summary'], '', __('Goals:')],
+            array_map(fn ($g) => '- '.$g, $this->plan['goals']),
+            ['', __('Weekly:')],
+            array_map(fn ($w) => '- '.$w, $this->plan['weekly']),
+            ['', __('Involve:').' '.$this->plan['involve']],
+        );
+
+        $this->callApi(fn () => $this->api()->post('mentees/'.$this->studentId.'/notes', ['body' => mb_substr(implode("\n", $lines), 0, 5000), 'visibility' => 'shared']), onSuccess: function (): void {
+            $this->plan = null;
+            $this->toast('success', __('Plan saved as a shared note'));
+        });
+    }
 
     public function mount(string $student): void
     {
@@ -84,6 +118,7 @@ class MenteeShow extends Component
 
         return view('livewire.mentoring.mentee-show', [
             'm' => $data,
+            'aiOn' => app(AiFeatures::class)->on('mentoring'),
             'categories' => collect(['academic', 'attendance', 'personal', 'financial', 'health', 'other'])->mapWithKeys(fn (string $c) => [$c => __(ucfirst($c))])->all(),
         ])->title($data['name']);
     }

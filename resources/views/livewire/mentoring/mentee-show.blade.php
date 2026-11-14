@@ -11,6 +11,37 @@
         <x-ui.stat :label="__('Mentor')" :value="$m['mentor']['name'] ?? '—'" icon="user-check" :hint="$m['mentor'] ? __('since :d', ['d' => \App\Support\Format::date($m['mentor']['since'])]) : null" />
     </div>
 
+    @if ($m['risk'] ?? null)
+        <x-ui.card class="mb-6" :title="__('At-risk check')" :description="__('Updated :d. Points come from fixed rules; you decide what to do.', ['d' => \App\Support\Format::date($m['risk']['computed_at'])])">
+            <x-slot:actions>
+                @if ($aiOn && $m['risk']['score'] > 0)<x-ai.button size="md" wire:click="suggestPlan" loading="suggestPlan">{{ __('Suggest action plan') }}</x-ai.button>@endif
+            </x-slot:actions>
+            <div class="flex flex-wrap items-start gap-4">
+                <x-mentoring.risk-badge :risk="$m['risk']" />
+                <ul class="flex-1 space-y-1 text-sm text-ink">
+                    @forelse ($m['risk']['reasons'] as $reason)<li wire:key="rr-{{ $loop->index }}">• {{ $reason }}</li>@empty<li class="text-success">{{ __('No risk factors right now.') }}</li>@endforelse
+                </ul>
+            </div>
+
+            @if ($plan)
+                <div class="mt-5 space-y-3 border-t border-line pt-4 text-sm">
+                    <p class="text-ink">{{ $plan['summary'] }}</p>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div><p class="mb-1 text-xs font-medium uppercase text-ink-subtle">{{ __('Goals for 4 weeks') }}</p><ul class="list-disc space-y-1 pl-4">@foreach ($plan['goals'] as $g)<li wire:key="pg-{{ $loop->index }}">{{ $g }}</li>@endforeach</ul></div>
+                        <div><p class="mb-1 text-xs font-medium uppercase text-ink-subtle">{{ __('Week by week') }}</p><ul class="list-disc space-y-1 pl-4">@foreach ($plan['weekly'] as $w)<li wire:key="pw-{{ $loop->index }}">{{ $w }}</li>@endforeach</ul></div>
+                    </div>
+                    <div><p class="mb-1 text-xs font-medium uppercase text-ink-subtle">{{ __('Talk about in the next meeting') }}</p><ul class="list-disc space-y-1 pl-4">@foreach ($plan['talking_points'] as $t)<li wire:key="pt-{{ $loop->index }}">{{ $t }}</li>@endforeach</ul></div>
+                    <p><span class="font-medium">{{ __('Involve:') }}</span> {{ $plan['involve'] }}</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <x-ui.button size="sm" icon="save" wire:click="savePlanAsNote" loading="savePlanAsNote">{{ __('Save as note') }}</x-ui.button>
+                        <x-ui.button size="sm" variant="ghost" wire:click="$set('plan', null)">{{ __('Discard') }}</x-ui.button>
+                        <span class="text-xs text-ink-subtle">{{ __('AI draft from scores and reasons only; no names or notes were shared.') }}</span>
+                    </div>
+                </div>
+            @endif
+        </x-ui.card>
+    @endif
+
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="space-y-6 lg:col-span-2">
             <x-ui.card :title="__('Concerns')" :padding="false">
