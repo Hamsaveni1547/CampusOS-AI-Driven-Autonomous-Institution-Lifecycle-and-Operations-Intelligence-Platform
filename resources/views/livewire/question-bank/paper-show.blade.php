@@ -64,22 +64,14 @@
     </x-ui.card>
 
     @if ($content)
-        <x-ui.alert class="mb-4" tone="info">{{ __('Opening this paper has been logged.') }}</x-ui.alert>
-        <div class="mb-6 space-y-6">
-            @foreach ($content['sections'] as $si => $section)
-                <x-ui.card wire:key="ps-{{ $si }}" :title="$section['name'].' · '.($section['attempt'] ? __('answer any :a of :c', ['a' => $section['attempt'], 'c' => $section['count']]) : __(':c questions', ['c' => $section['count']])).' × '.($section['marks'] + 0)">
-                    <ol class="list-decimal space-y-3 pl-5 text-sm">
-                        @foreach ($section['questions'] as $qi => $q)
-                            <li wire:key="pq-{{ $si }}-{{ $qi }}">
-                                <span class="whitespace-pre-line text-ink">{{ $q['text'] }}</span> <span class="text-xs text-ink-muted">({{ $q['marks'] + 0 }}@if ($q['co_code']) · {{ $q['co_code'] }}@endif)</span>
-                                @if ($q['options'])<ol class="mt-1 list-[lower-alpha] pl-5 text-ink-muted">@foreach ($q['options'] as $o)<li>{{ $o }}</li>@endforeach</ol>@endif
-                                @if ($q['answer'])<p class="mt-1 text-xs text-success">{{ __('Answer: :a', ['a' => $q['answer']]) }}</p>@endif
-                            </li>
-                        @endforeach
-                    </ol>
-                </x-ui.card>
-            @endforeach
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <x-ui.alert class="flex-1" tone="info">{{ __('Opening this paper has been logged.') }}</x-ui.alert>
+            <span class="flex gap-2">
+                <x-ui.button size="sm" :variant="$showAnswers ? 'secondary' : 'primary'" wire:click="$set('showAnswers', false)">{{ __('Question paper') }}</x-ui.button>
+                <x-ui.button size="sm" :variant="$showAnswers ? 'primary' : 'secondary'" icon="key-round" wire:click="$set('showAnswers', true)">{{ __('Answer key') }}</x-ui.button>
+            </span>
         </div>
+        <x-paper.a4-sheet class="mb-6" :layout="$content['layout']" />
     @endif
 
     @if ($paper['can']['logs'])

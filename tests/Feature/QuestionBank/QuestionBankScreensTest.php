@@ -68,6 +68,18 @@ class QuestionBankScreensTest extends TestCase
     /**
      * @return array<string, mixed>
      */
+    /**
+     * @return array<string, mixed>
+     */
+    private function layout(string $text, ?string $answer): array
+    {
+        $row = fn (string $no, bool $or) => ['number' => $no, 'part' => null, 'or_before' => $or, 'text' => $text, 'options' => null, 'answer' => $answer, 'marks' => 2.0, 'level' => 'L1', 'co' => 'CO1'];
+
+        return ['answers' => $answer !== null, 'instructions' => ['Answer all questions in Part A.'], 'columns' => ['marks' => true, 'level' => true, 'co' => true],
+            'header' => ['institution' => 'Demo College', 'affiliation' => null, 'logo' => null, 'exam' => 'Second IA test', 'date' => '2026-12-01', 'starts_at' => '10:00', 'ends_at' => '11:30', 'duration_minutes' => 90, 'course_code' => '21CS51', 'course_title' => 'DBMS', 'department' => 'CSE', 'set_code' => 'A', 'max_marks' => 2.0],
+            'sections' => [['title' => 'Part A', 'rule' => 'Answer one full question from each pair', 'note' => null, 'marks' => 2.0, 'rows' => [$row('1', false), $row('2', true)]]]];
+    }
+
     private function paper(string $status, bool $canReview = false): array
     {
         return [
@@ -213,7 +225,8 @@ class QuestionBankScreensTest extends TestCase
     {
         Http::fake([
             self::API.'question-papers/qp1' => Http::response(['data' => $this->paper('submitted', canReview: true)]),
-            self::API.'question-papers/qp1/content' => Http::response(['data' => ['answers' => true, 'sections' => [['name' => 'Part A', 'marks' => 2.0, 'count' => 1, 'attempt' => null, 'questions' => [['number' => 1, 'text' => 'Define a key.', 'options' => null, 'answer' => 'A unique identifier', 'marks' => 2.0, 'co_code' => 'CO1', 'bloom_level' => 'remember']]]]]]),
+            self::API.'question-papers/qp1/content' => Http::response(['data' => ['answers' => true, 'sections' => [], 'layout' => $this->layout('Define a key.', null)]]),
+            self::API.'question-papers/qp1/answer-key' => Http::response(['data' => ['layout' => $this->layout('Define a key.', 'A unique identifier')]]),
             self::API.'question-papers/qp1/access-logs' => Http::response(['data' => [['action' => 'viewed', 'user' => 'Dr. Ravi', 'ip' => '127.0.0.1', 'at' => now()->toIso8601String()]]]),
             self::API.'question-papers/qp1/review' => Http::response(['data' => $this->paper('draft')]),
         ]);
@@ -221,8 +234,9 @@ class QuestionBankScreensTest extends TestCase
         Livewire::test(PaperShow::class, ['paper' => 'qp1'])
             ->assertDontSee('Define a key.')
             ->set('showContent', true)
-            ->assertSee('Define a key.')
-            ->assertSee('Answer: A unique identifier')
+            ->assertSee('Define a key.')->assertSee('USN')->assertSee('SET A')->assertSee('Max. Marks')->assertSee('Answer all questions in Part A.')->assertSee('OR')->assertDontSee('SCHEME OF EVALUATION')
+            ->set('showAnswers', true)
+            ->assertSee('SCHEME OF EVALUATION')->assertSee('A unique identifier')
             ->assertSee('Dr. Ravi')
             ->set('remarks', 'Too easy')
             ->call('step', 'review', false);

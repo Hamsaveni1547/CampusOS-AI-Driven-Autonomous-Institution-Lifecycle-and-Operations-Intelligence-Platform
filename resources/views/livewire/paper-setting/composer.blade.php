@@ -19,6 +19,7 @@
         @endif
         @if ($editable)
             <x-slot:actions>
+                @if ($paper)<x-ui.button variant="secondary" icon="file-text" :href="route('paper-setting.compare', [$requestId, 'a' => $paper['id']])" wire:navigate>{{ __('A4 preview') }}</x-ui.button>@endif
                 <x-ui.button variant="secondary" icon="wand-sparkles" wire:click="autoFill" loading="autoFill">{{ __('Auto-fill empty places') }}</x-ui.button>
                 @if ($paper && $filled === $total)
                     <x-ui.button variant="secondary" icon="copy" wire:click="samples" loading="samples">{{ __('2 equivalent samples') }}</x-ui.button>

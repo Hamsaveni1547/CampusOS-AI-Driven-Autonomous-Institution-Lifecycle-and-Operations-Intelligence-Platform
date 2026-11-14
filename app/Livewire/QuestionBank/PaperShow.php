@@ -21,6 +21,9 @@ class PaperShow extends Component
 
     public bool $showContent = false;
 
+    /** Show the answer key (scheme of evaluation) instead of the student paper. Logged by the API. */
+    public bool $showAnswers = false;
+
     public string $remarks = '';
 
     public function mount(string $paper): void
@@ -53,7 +56,7 @@ class PaperShow extends Component
 
         if ($this->showContent) {
             $this->callApi(function () use (&$content) {
-                $response = $this->api()->withoutCache(fn () => $this->api()->get('question-papers/'.$this->paperId.'/content'));
+                $response = $this->api()->withoutCache(fn () => $this->api()->get('question-papers/'.$this->paperId.($this->showAnswers ? '/answer-key' : '/content')));
                 $content = (array) $response->data();
 
                 return $response;

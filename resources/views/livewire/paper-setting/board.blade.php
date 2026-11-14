@@ -46,6 +46,9 @@
         </x-ui.card>
     </div>
 
+    @if (collect($d['papers'])->where('status', 'draft')->count() >= 2)
+        <div class="mb-3 flex justify-end"><x-ui.button variant="secondary" icon="columns-2" :href="route('paper-setting.compare', $d['id'])" wire:navigate>{{ __('Compare on A4') }}</x-ui.button></div>
+    @endif
     <x-ui.card :title="__('Compare candidate papers')" :description="__('Marks by unit and outcome, Bloom levels and setter weightage. Open a paper to read it, make two equivalent samples, or choose it as final.')" :padding="false">
         @if ($d['papers'] === [])
             <x-ui.empty-state compact icon="files" :title="__('No candidates yet')" :description="__('Generate papers from the pooled questions, or compose one place by place.')" />

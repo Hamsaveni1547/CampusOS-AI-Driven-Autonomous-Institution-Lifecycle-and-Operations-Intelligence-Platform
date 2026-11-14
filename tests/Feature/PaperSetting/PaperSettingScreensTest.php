@@ -3,6 +3,7 @@
 namespace Tests\Feature\PaperSetting;
 
 use App\Livewire\PaperSetting\Board;
+use App\Livewire\PaperSetting\Compare;
 use App\Livewire\PaperSetting\Composer;
 use App\Livewire\PaperSetting\Index;
 use App\Livewire\PaperSetting\Mine;
@@ -118,6 +119,30 @@ class PaperSettingScreensTest extends TestCase
             ->call('generate', 3);
 
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'pr1/build') && $r['mode'] === 'generate' && $r['count'] === 3);
+    }
+
+    public function test_compare_shows_two_sets_as_a4_sheets_and_finalises_one(): void
+    {
+        $this->signIn(['permissions' => ['qbank.requests.manage'], 'roles' => ['hod']]);
+        $stats = ['marks' => 14.0, 'units' => [1 => 4.0, 4 => 10.0], 'outcomes' => ['CO1' => 4.0], 'bloom' => [], 'difficulty' => [], 'weightage' => null, 'setters' => 2];
+        $papers = [['id' => 'qp1', 'set_code' => 'A', 'origin' => 'generated', 'status' => 'draft', 'final' => false, 'stats' => $stats], ['id' => 'qp2', 'set_code' => 'B', 'origin' => 'variant', 'status' => 'draft', 'final' => false, 'stats' => $stats]];
+        $sheet = fn (string $id, string $set, string $text) => ['id' => $id, 'set_code' => $set, 'stats' => $stats, 'layout' => ['answers' => true, 'instructions' => [], 'columns' => ['marks' => true, 'level' => false, 'co' => true],
+            'header' => ['institution' => 'Demo College', 'affiliation' => null, 'logo' => null, 'exam' => 'Second IA test', 'date' => '2026-12-01', 'starts_at' => '10:00', 'ends_at' => '11:30', 'duration_minutes' => 90, 'course_code' => '21CS51', 'course_title' => 'DBMS', 'department' => null, 'set_code' => $set, 'max_marks' => 14.0],
+            'sections' => [['title' => 'Part A', 'rule' => 'Answer all questions', 'note' => null, 'marks' => 14.0, 'rows' => [['number' => '1', 'part' => null, 'or_before' => false, 'text' => $text, 'options' => null, 'answer' => 'Secret scheme', 'marks' => 2.0, 'level' => null, 'co' => 'CO1']]]]]];
+        Http::fake([
+            self::API.'paper-requests/pr1/papers/qp1' => Http::response(['data' => $sheet('qp1', 'A', 'Define a key.')]),
+            self::API.'paper-requests/pr1/papers/qp2' => Http::response(['data' => $sheet('qp2', 'B', 'Define a view.')]),
+            self::API.'paper-requests/pr1/finalise' => Http::response(['data' => $this->board([], 'finalised')]),
+            self::API.'paper-requests/pr1' => Http::response(['data' => $this->board($papers)]),
+        ]);
+
+        Livewire::test(Compare::class, ['request' => 'pr1'])
+            ->assertSet('a', 'qp1')->assertSet('b', 'qp2')
+            ->assertSee('SET A')->assertSee('SET B')->assertSee('Define a key.')->assertSee('Define a view.')->assertDontSee('Secret scheme')
+            ->set('answers', true)->assertSee('Secret scheme')
+            ->call('finalise', 'qp2')->assertRedirect(route('paper-setting.show', 'pr1'));
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'pr1/finalise') && $r['paper_id'] === 'qp2');
     }
 
     public function test_composer_places_locks_fills_and_finalises(): void

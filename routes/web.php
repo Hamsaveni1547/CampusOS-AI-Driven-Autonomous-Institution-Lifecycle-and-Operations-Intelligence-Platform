@@ -179,6 +179,7 @@ Route::middleware(['campus.auth'])->group(function (): void {
         Route::livewire('question-bank/{course}/questions/{question}/edit', QuestionBank\QuestionEditor::class)->middleware('permission:qbank.questions.contribute,qbank.questions.manage')->name('question-bank.edit');
         Route::livewire('paper-setting', PaperSetting\Index::class)->name('paper-setting.index');
         Route::livewire('paper-setting/new', PaperSetting\NewRequest::class)->middleware('permission:qbank.requests.manage')->name('paper-setting.create');
+        Route::livewire('paper-setting/{request}/compare', PaperSetting\Compare::class)->middleware('permission:qbank.requests.manage')->name('paper-setting.compare');
         Route::livewire('paper-setting/{request}/compose', PaperSetting\Composer::class)->middleware('permission:qbank.requests.manage')->name('paper-setting.compose');
         Route::livewire('paper-setting/{request}', PaperSetting\Board::class)->middleware('permission:qbank.requests.manage')->name('paper-setting.show');
         Route::livewire('paper-setting/{request}/mine', PaperSetting\Mine::class)->name('paper-setting.mine');
