@@ -4,15 +4,17 @@ namespace App\Support;
 
 use App\Auth\CurrentUser;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 /**
  * Builds the sidebar and command palette from config/navigation.php for the current user.
- * Items need a defined route and must pass the role/permission/platform checks.
+ * Items need a defined route and must pass the role/permission/platform checks. A screen listed in two
+ * groups (for different audiences) is shown once, in the first group that applies.
  */
 class Navigation
 {
     /**
-     * @return array<int, array{label: string, items: array<int, array{label: string, url: string, icon: string, active: bool, keywords: string}>}>
+     * @return array<int, array{key: string, label: string, collapsible: bool, open: bool, items: array<int, array{label: string, url: string, icon: string, active: bool, keywords: string}>}>
      */
     public function sections(?CurrentUser $user): array
     {
@@ -21,6 +23,7 @@ class Navigation
         }
 
         $sections = [];
+        $seen = [];
 
         foreach ((array) config('navigation') as $section) {
             if (($section['platform'] ?? false) && ! $user->isPlatformAdmin()) {
@@ -30,9 +33,11 @@ class Navigation
             $items = [];
 
             foreach ($section['items'] as $item) {
-                if (! Route::has($item['route']) || ! $this->visible($item, $user)) {
+                if (isset($seen[$item['route']]) || ! Route::has($item['route']) || ! $this->visible($item, $user)) {
                     continue;
                 }
+
+                $seen[$item['route']] = true;
 
                 $items[] = [
                     'label' => __($item['label']),
@@ -44,7 +49,17 @@ class Navigation
             }
 
             if ($items !== []) {
-                $sections[] = ['label' => __($section['label']), 'items' => $items];
+                $active = in_array(true, array_column($items, 'active'), true);
+                // Only groups with several items fold; setup groups start closed unless the current page is inside.
+                $collapsible = count($items) > 1;
+
+                $sections[] = [
+                    'key' => Str::slug($section['label']),
+                    'label' => __($section['label']),
+                    'collapsible' => $collapsible,
+                    'open' => ! $collapsible || $active || ! ($section['collapsed'] ?? false),
+                    'items' => $items,
+                ];
             }
         }
 

@@ -17,11 +17,23 @@
 
 <nav class="flex-1 overflow-y-auto px-3 py-4">
     @forelse ($sections as $section)
-        <div @class(['mb-5' => ! $loop->last])>
-            <p class="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle" x-show="! collapsed">{{ $section['label'] }}</p>
-            <ul class="space-y-0.5">
+        @php($hasActive = in_array(true, array_column($section['items'], 'active'), true))
+        {{-- Open/closed is remembered per group; a group holding the current page always opens. --}}
+        <div wire:key="nav-{{ $section['key'] }}" @class(['mb-4' => ! $loop->last])
+            x-data="{ open: $persist({{ $section['open'] ? 'true' : 'false' }}).as('campus-nav-{{ $section['key'] }}') }"
+            x-init="{{ $hasActive ? 'open = true' : '' }}">
+            @if ($section['collapsible'])
+                <button type="button" x-show="! collapsed" x-on:click="open = ! open" :aria-expanded="open.toString()"
+                    class="mb-1 flex w-full items-center justify-between rounded px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle hover:text-ink">
+                    <span>{{ $section['label'] }}</span>
+                    <span class="transition-transform" :class="open ? '' : '-rotate-90'">{!! \App\Support\Icons::svg('chevron-down', 'size-3.5') !!}</span>
+                </button>
+            @else
+                <p class="mb-1 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle" x-show="! collapsed">{{ $section['label'] }}</p>
+            @endif
+            <ul class="space-y-0.5" x-show="open || collapsed" @if (! $section['open']) x-cloak @endif>
                 @foreach ($section['items'] as $item)
-                    <li>
+                    <li wire:key="nav-{{ $section['key'] }}-{{ $loop->index }}">
                         <x-layout.nav-item :href="$item['url']" :icon="$item['icon']" :active="$item['active']">{{ $item['label'] }}</x-layout.nav-item>
                     </li>
                 @endforeach
