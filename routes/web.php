@@ -181,6 +181,8 @@ Route::middleware(['campus.auth'])->group(function (): void {
         Route::livewire('paper-setting/new', PaperSetting\NewRequest::class)->middleware('permission:qbank.requests.manage')->name('paper-setting.create');
         Route::livewire('paper-setting/{request}', PaperSetting\Board::class)->middleware('permission:qbank.requests.manage')->name('paper-setting.show');
         Route::livewire('paper-setting/{request}/mine', PaperSetting\Mine::class)->name('paper-setting.mine');
+        Route::livewire('paper-setting/{request}/mine/questions/new', PaperSetting\SetterQuestion::class)->name('paper-setting.questions.create');
+        Route::livewire('paper-setting/{request}/mine/questions/{question}/edit', PaperSetting\SetterQuestion::class)->name('paper-setting.questions.edit');
         Route::livewire('paper-patterns/new', QuestionBank\PatternBuilder::class)->middleware('permission:qbank.papers.set,qbank.requests.manage')->name('paper-patterns.create');
         Route::livewire('paper-patterns/{pattern}/edit', QuestionBank\PatternBuilder::class)->middleware('permission:qbank.papers.set,qbank.requests.manage')->name('paper-patterns.edit');
         Route::livewire('question-papers', QuestionBank\Papers::class)->middleware('permission:qbank.papers.set,qbank.papers.review,qbank.papers.seal,qbank.papers.release,qbank.logs.view,qbank.papers.view')->name('question-papers.index');

@@ -6,6 +6,7 @@ use App\Livewire\PaperSetting\Board;
 use App\Livewire\PaperSetting\Index;
 use App\Livewire\PaperSetting\Mine;
 use App\Livewire\PaperSetting\NewRequest;
+use App\Livewire\PaperSetting\SetterQuestion;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ViewErrorBag;
@@ -72,7 +73,11 @@ class PaperSettingScreensTest extends TestCase
         $this->signIn(['permissions' => [], 'roles' => ['faculty']]);
         $mine = [...self::SUMMARY, 'instructions' => 'Cover all units', 'my_status' => 'in_progress', 'blueprint' => ['name' => 'IA paper', 'total_marks' => 14.0, 'sections' => []],
             'questions' => [['id' => 'q1', 'unit' => 1, 'type' => 'short', 'marks' => 2.0, 'co_code' => 'CO1', 'bloom_level' => 'remember', 'difficulty' => 'easy', 'weightage' => 4, 'text' => 'Define a key.', 'options' => null, 'answer' => 'A key identifies a row.']],
-            'coverage' => $this->coverage(false)];
+            'coverage' => $this->coverage(false), 'status' => 'open',
+            'demand' => ['rows' => [
+                ['marks' => 2.0, 'type' => 'short', 'units' => [], 'cos' => [], 'bloom' => [], 'difficulty' => null, 'places' => 2, 'needed' => 4, 'have' => 1],
+                ['marks' => 10.0, 'type' => null, 'units' => [3], 'cos' => ['CO3'], 'bloom' => [], 'difficulty' => null, 'places' => 1, 'needed' => 2, 'have' => 0],
+            ], 'needed' => 6, 'have' => 1, 'complete' => false]];
         Http::fake([
             self::API.'qbank/options' => Http::response(['data' => ['types' => [['value' => 'short', 'label' => 'Short']], 'difficulties' => [['value' => 'easy', 'label' => 'Easy']], 'bloom_levels' => [['value' => 'remember', 'label' => 'Remember']]]]),
             self::API.'paper-requests/pr1/mine/questions' => Http::response(['data' => $mine]),
@@ -81,12 +86,18 @@ class PaperSettingScreensTest extends TestCase
         ]);
 
         Livewire::test(Mine::class, ['request' => 'pr1'])
-            ->assertSee('Cover all units')->assertSee('Define a key.')->assertSee('weight 4')->assertSee('1 / 2')
-            ->call('open')->set('form.text', 'Define normalisation.')->set('form.co_code', 'CO2')->set('form.weightage', '5')
-            ->call('save')
+            ->assertSee('Cover all units')->assertSee('Define a key.')->assertSee('weight 4')->assertSee('1 / 4')->assertSee('0 / 2')
+            ->assertSeeHtml(route('paper-setting.questions.create', ['pr1', 'row' => 1]))
             ->call('submit');
 
-        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), 'mine/questions') && $r['weightage'] === 5 && $r['co_code'] === 'CO2' && $r['unit'] === 1);
+        // Opened from the 10-mark Unit 3 / CO3 row: the form starts with those values, and warns once it stops fitting.
+        Livewire::withQueryParams(['row' => '1'])->test(SetterQuestion::class, ['request' => 'pr1'])
+            ->assertSet('form.marks', 10.0)->assertSet('form.unit', 3)->assertSet('form.co_code', 'CO3')->assertSee('Fits this row')
+            ->set('form.marks', 5)->assertSee('marks should be 10')
+            ->set('form.marks', 10)->set('form.text', 'Explain normalisation with examples.')->set('form.weightage', '5')
+            ->call('save')->assertRedirect(route('paper-setting.mine', 'pr1'));
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), 'mine/questions') && $r['weightage'] === 5 && $r['co_code'] === 'CO3' && $r['unit'] === 3 && $r['marks'] === 10.0);
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'mine/submit'));
     }
 

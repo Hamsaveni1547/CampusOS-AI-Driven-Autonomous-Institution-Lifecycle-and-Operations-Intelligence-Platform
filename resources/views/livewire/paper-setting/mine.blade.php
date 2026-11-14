@@ -4,7 +4,7 @@
         <x-slot:meta><x-ui.status-badge :status="$d['my_status']" /></x-slot:meta>
         @if ($editable)
             <x-slot:actions>
-                <x-ui.button variant="secondary" icon="plus" wire:click="open">{{ __('Add question') }}</x-ui.button>
+                <x-ui.button variant="secondary" icon="plus" :href="route('paper-setting.questions.create', $requestId)" wire:navigate>{{ __('Add question') }}</x-ui.button>
                 <x-ui.button icon="send" wire:click="submit" wire:confirm="{{ __('Submit your questions? You cannot change them afterwards.') }}" loading="submit">{{ __('Submit') }}</x-ui.button>
             </x-slot:actions>
         @endif
@@ -20,7 +20,7 @@
                         @php($limits = array_filter([$row['type'] ? ($types[$row['type']] ?? $row['type']) : null, $row['units'] ? __('Unit :u', ['u' => implode('/', $row['units'])]) : null, $row['cos'] ? implode('/', $row['cos']) : null, $row['bloom'] ? implode('/', $row['bloom']) : null, $row['difficulty']]))
                         <li wire:key="dm-{{ $loop->index }}" class="flex items-center justify-between gap-2">
                             <span class="flex items-center gap-1.5"><x-ui.icon :name="$row['have'] >= $row['needed'] ? 'circle-check' : 'circle-dashed'" @class(['size-4', 'text-success' => $row['have'] >= $row['needed'], 'text-ink-subtle' => $row['have'] < $row['needed']]) />{{ __(':m-mark', ['m' => $row['marks'] + 0]) }}@if ($limits) <span class="text-xs text-ink-muted">{{ implode(' · ', $limits) }}</span>@endif</span>
-                            <span class="text-ink-muted">{{ $row['have'] }} / {{ $row['needed'] }}</span>
+                            <span class="flex shrink-0 items-center gap-2"><span class="text-ink-muted">{{ $row['have'] }} / {{ $row['needed'] }}</span>@if ($editable && $row['have'] < $row['needed'])<a href="{{ route('paper-setting.questions.create', [$requestId, 'row' => $loop->index]) }}" wire:navigate class="text-xs font-medium text-primary hover:underline">{{ __('Write') }}</a>@endif</span>
                         </li>
                     @endforeach
                 </ul>
@@ -53,7 +53,7 @@
                     </div>
                     @if ($editable)
                         <span class="flex shrink-0 gap-1">
-                            <x-ui.button size="sm" variant="ghost" icon="pencil" wire:click="open('{{ $q['id'] }}')"><span class="sr-only">{{ __('Edit') }}</span></x-ui.button>
+                            <x-ui.button size="sm" variant="ghost" icon="pencil" :href="route('paper-setting.questions.edit', [$requestId, $q['id']])" wire:navigate><span class="sr-only">{{ __('Edit') }}</span></x-ui.button>
                             <x-ui.button size="sm" variant="ghost" icon="trash-2" wire:click="remove('{{ $q['id'] }}')" wire:confirm="{{ __('Remove this question?') }}"><span class="sr-only">{{ __('Remove') }}</span></x-ui.button>
                         </span>
                     @endif
@@ -64,33 +64,4 @@
         </x-ui.card>
     </div>
 
-    <x-ui.modal name="setter-question" :title="($form['id'] ?? null) ? __('Edit question') : __('Add question')" size="lg">
-        <form wire:submit="save" id="setter-question-form" class="space-y-5">
-            <x-ui.fieldset :legend="__('Question')" columns="1">
-                <x-ui.textarea :label="__('Question')" wire:model="form.text" rows="4" required />
-                @if (($form['type'] ?? '') === 'mcq')
-                    <div class="grid gap-2 sm:grid-cols-2">
-                        @foreach (range(0, 3) as $i)<x-ui.input wire:key="mo-{{ $i }}" :label="__('Option :n', ['n' => $i + 1])" wire:model="form.options.{{ $i }}" />@endforeach
-                    </div>
-                @endif
-            </x-ui.fieldset>
-            <x-ui.fieldset :legend="__('Where it fits')" :description="__('Used to match the paper pattern and balance units and outcomes.')" columns="4">
-                @if ($d['units'] ?? [])<x-ui.select :label="__('Unit')" wire:model="form.unit" :options="collect($d['units'])->mapWithKeys(fn ($u) => [$u['number'] => $u['number'].' · '.$u['title']])->all()" required />@else<x-ui.input type="number" min="1" :label="__('Unit')" wire:model="form.unit" required />@endif
-                <x-ui.select :label="__('Type')" wire:model.live="form.type" :options="$types" required />
-                <x-ui.input type="number" step="0.5" min="0.5" :label="__('Marks')" wire:model="form.marks" required />
-                @if ($d['outcomes'] ?? [])<x-ui.select :label="__('CO')" wire:model="form.co_code" :options="collect($d['outcomes'])->mapWithKeys(fn ($o) => [$o['code'] => $o['code']])->all()" :placeholder="__('None')" optional />@else<x-ui.input :label="__('CO')" wire:model="form.co_code" placeholder="CO1" optional />@endif
-                <x-ui.select :label="__('Bloom level')" wire:model="form.bloom_level" :options="$blooms" optional />
-                <x-ui.select :label="__('Difficulty')" wire:model="form.difficulty" :options="$difficulties" required />
-                <x-ui.select :label="__('Weightage')" wire:model="form.weightage" :options="[1 => '1 · '.__('low'), 2 => '2', 3 => '3', 4 => '4', 5 => '5 · '.__('must ask')]" optional class="sm:col-span-2" />
-            </x-ui.fieldset>
-            <x-ui.fieldset :legend="__('Answer')" columns="1">
-                <x-ui.textarea :label="__('Expected answer / scheme')" wire:model="form.answer" rows="2" optional />
-            </x-ui.fieldset>
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
-        </form>
-        <x-slot:footer>
-            <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'setter-question')">{{ __('Cancel') }}</x-ui.button>
-            <x-ui.button type="submit" form="setter-question-form" loading="save">{{ __('Save') }}</x-ui.button>
-        </x-slot:footer>
-    </x-ui.modal>
 </div>
