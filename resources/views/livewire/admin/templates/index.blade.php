@@ -25,7 +25,7 @@
                     <x-ui.td :label="__('Channels')">
                         <div class="flex flex-wrap gap-2">
                             @foreach ($template['channels'] as $channel)
-                                <x-ui.button size="sm" variant="secondary" wire:click="edit('{{ $template['key'] }}', '{{ $channel['channel'] }}')">
+                                <x-ui.button wire:key="lp2-{{ $loop->index }}" size="sm" variant="secondary" wire:click="edit('{{ $template['key'] }}', '{{ $channel['channel'] }}')">
                                     {{ \App\Support\Format::label($channel['channel']) }}
                                     @if ($channel['custom'])<x-ui.badge size="sm" tone="primary">{{ __('Custom') }}</x-ui.badge>@endif
                                 </x-ui.button>

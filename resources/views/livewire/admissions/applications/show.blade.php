@@ -75,7 +75,7 @@
     </x-ui.modal>
 
     @foreach ($decisions as $action => $decision)
-        <x-ui.modal :name="'decision-'.$action" :title="$decision['title']" size="sm">
+        <x-ui.modal wire:key="lp2-{{ $loop->index }}" :name="'decision-'.$action" :title="$decision['title']" size="sm">
             <form wire:submit="decide('{{ $action }}')" id="decision-{{ $action }}-form">
                 <x-ui.textarea :label="__('Remarks')" wire:model="remarks" :hint="$decision['hint']" :required="$decision['required']" :optional="! $decision['required']" />
             </form>

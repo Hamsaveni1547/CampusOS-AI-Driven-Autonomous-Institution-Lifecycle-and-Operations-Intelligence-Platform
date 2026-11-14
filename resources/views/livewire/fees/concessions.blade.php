@@ -4,7 +4,7 @@
 
     <div class="mb-6 flex gap-5 border-b border-line">
         @foreach (['pending' => __('Waiting'), 'approved' => __('Approved'), 'rejected' => __('Rejected')] as $value => $label)
-            <x-ui.tab-link href="#" wire:click.prevent="$set('filters.status', '{{ $value }}')" :active="$filters['status'] === $value">{{ $label }}</x-ui.tab-link>
+            <x-ui.tab-link wire:key="lp1-{{ $loop->index }}" href="#" wire:click.prevent="$set('filters.status', '{{ $value }}')" :active="$filters['status'] === $value">{{ $label }}</x-ui.tab-link>
         @endforeach
     </div>
 

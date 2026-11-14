@@ -50,7 +50,7 @@
 
     <div class="mb-6 flex gap-5 border-b border-line">
         @foreach (['timetable' => __('Timetable'), 'registrations' => __('Registrations'), 'results' => __('Results')] as $value => $label)
-            <x-ui.tab-link href="#" wire:click.prevent="$set('tab', '{{ $value }}')" :active="$tab === $value">{{ $label }}</x-ui.tab-link>
+            <x-ui.tab-link wire:key="lp1-{{ $loop->index }}" href="#" wire:click.prevent="$set('tab', '{{ $value }}')" :active="$tab === $value">{{ $label }}</x-ui.tab-link>
         @endforeach
     </div>
 

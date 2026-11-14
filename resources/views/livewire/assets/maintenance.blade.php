@@ -5,7 +5,7 @@
 
     <div class="mb-6 flex gap-5 border-b border-line">
         @foreach (['open' => __('Open'), 'in_progress' => __('In progress'), 'resolved' => __('Resolved'), 'closed' => __('Closed')] as $value => $label)
-            <x-ui.tab-link href="#" wire:click.prevent="$set('filters.status', '{{ $value }}')" :active="$filters['status'] === $value">{{ $label }}</x-ui.tab-link>
+            <x-ui.tab-link wire:key="lp1-{{ $loop->index }}" href="#" wire:click.prevent="$set('filters.status', '{{ $value }}')" :active="$filters['status'] === $value">{{ $label }}</x-ui.tab-link>
         @endforeach
     </div>
 

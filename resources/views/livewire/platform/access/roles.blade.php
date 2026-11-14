@@ -21,5 +21,6 @@
                 <x-ui.td class="text-right"><x-ui.button size="sm" variant="ghost" icon-right="arrow-right" :href="route('platform.access.roles.show', $r['id'])">{{ __('Permissions') }}</x-ui.button></x-ui.td>
             </x-ui.tr>
         @endforeach
+        <x-slot:emptyState><x-ui.empty-state compact icon="shield" :title="__('No roles')" /></x-slot:emptyState>
     </x-ui.table>
 </div>

@@ -13,7 +13,7 @@
 
     <div class="mb-6 flex gap-5 border-b border-line">
         @foreach (['marks' => __('Marks'), 'internal' => __('Internal marks'), 'scheme' => __('Scheme'), 'outcomes' => __('Outcomes')] as $value => $label)
-            <x-ui.tab-link href="#" wire:click.prevent="$set('tab', '{{ $value }}')" :active="$tab === $value">{{ $label }}</x-ui.tab-link>
+            <x-ui.tab-link wire:key="lp1-{{ $loop->index }}" href="#" wire:click.prevent="$set('tab', '{{ $value }}')" :active="$tab === $value">{{ $label }}</x-ui.tab-link>
         @endforeach
     </div>
 
@@ -101,7 +101,7 @@
             <x-slot:head>
                 <x-ui.th>{{ __('Student') }}</x-ui.th>
                 @foreach ($sheet['rules']['groups'] ?? [] as $group)
-                    <x-ui.th>{{ $group['name'] }} <span class="text-ink-subtle">/{{ $group['weight'] + 0 }}</span></x-ui.th>
+                    <x-ui.th wire:key="lp3-{{ $loop->index }}">{{ $group['name'] }} <span class="text-ink-subtle">/{{ $group['weight'] + 0 }}</span></x-ui.th>
                 @endforeach
                 <x-ui.th>{{ __('Internal') }} <span class="text-ink-subtle">/{{ ($sheet['rules']['total'] ?? 0) + 0 }}</span></x-ui.th>
             </x-slot:head>
@@ -112,7 +112,7 @@
                         <span class="font-medium text-ink">{{ $student['name'] }}</span>
                     </x-ui.td>
                     @foreach ($sheet['rules']['groups'] ?? [] as $i => $group)
-                        <x-ui.td :label="$group['name']">{{ $student['breakdown'][$i]['score'] ?? '—' }}</x-ui.td>
+                        <x-ui.td wire:key="lp5-{{ $loop->index }}" :label="$group['name']">{{ $student['breakdown'][$i]['score'] ?? '—' }}</x-ui.td>
                     @endforeach
                     <x-ui.td :label="__('Internal')"><span class="font-semibold text-ink">{{ $student['final'] ?? '—' }}</span></x-ui.td>
                 </x-ui.tr>

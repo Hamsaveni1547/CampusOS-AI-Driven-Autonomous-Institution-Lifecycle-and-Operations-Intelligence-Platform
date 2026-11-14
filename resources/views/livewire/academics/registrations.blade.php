@@ -39,7 +39,7 @@
                 <x-ui.td :label="__('Courses')">
                     <div class="flex flex-wrap gap-1">
                         @foreach ($registration['courses'] as $course)
-                            <x-ui.badge size="sm" :tone="$course['type'] === 'elective' ? 'info' : 'neutral'">{{ $course['code'] }}</x-ui.badge>
+                            <x-ui.badge wire:key="lp2-{{ $loop->index }}" size="sm" :tone="$course['type'] === 'elective' ? 'info' : 'neutral'">{{ $course['code'] }}</x-ui.badge>
                         @endforeach
                     </div>
                 </x-ui.td>

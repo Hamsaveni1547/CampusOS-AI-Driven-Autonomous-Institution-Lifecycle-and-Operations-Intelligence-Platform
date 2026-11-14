@@ -47,7 +47,7 @@
 
     <div class="mb-4 flex gap-5 border-b border-line">
         @foreach (['overdue' => __('Overdue'), 'active' => __('On loan'), 'fines' => __('Fines due')] as $value => $label)
-            <x-ui.tab-link href="#" wire:click.prevent="$set('filters.state', '{{ $value }}')" :active="$filters['state'] === $value">{{ $label }}</x-ui.tab-link>
+            <x-ui.tab-link wire:key="lp2-{{ $loop->index }}" href="#" wire:click.prevent="$set('filters.state', '{{ $value }}')" :active="$filters['state'] === $value">{{ $label }}</x-ui.tab-link>
         @endforeach
     </div>
     <x-ui.table loading="filters,gotoPage" :empty="$rows->isEmpty()">

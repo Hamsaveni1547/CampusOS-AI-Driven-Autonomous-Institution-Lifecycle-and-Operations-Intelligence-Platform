@@ -25,7 +25,7 @@
                 <x-ui.td :label="__('Classes')">
                     <div class="flex flex-wrap gap-1">
                         @foreach ($row['classes'] as $class)
-                            <x-ui.badge size="sm">{{ $class['course'] }} {{ $class['section'] }} · {{ $components[$class['component']] ?? $class['component'] }} {{ $class['weekly_hours'] }}h</x-ui.badge>
+                            <x-ui.badge wire:key="lp2-{{ $loop->index }}" size="sm">{{ $class['course'] }} {{ $class['section'] }} · {{ $components[$class['component']] ?? $class['component'] }} {{ $class['weekly_hours'] }}h</x-ui.badge>
                         @endforeach
                     </div>
                 </x-ui.td>

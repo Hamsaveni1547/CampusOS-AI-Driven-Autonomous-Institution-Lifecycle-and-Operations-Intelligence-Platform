@@ -33,5 +33,6 @@
                 @endif
             </x-ui.tr>
         @endforeach
+        <x-slot:emptyState><x-ui.empty-state compact icon="blocks" :title="__('No modules')" /></x-slot:emptyState>
     </x-ui.table>
 </div>

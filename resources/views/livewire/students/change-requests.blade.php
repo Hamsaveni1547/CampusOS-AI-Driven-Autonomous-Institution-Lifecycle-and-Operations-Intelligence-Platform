@@ -3,7 +3,7 @@
 
     <div class="mb-6 flex gap-5 border-b border-line">
         @foreach (['pending' => __('Waiting'), 'approved' => __('Applied'), 'rejected' => __('Rejected')] as $value => $label)
-            <x-ui.tab-link href="#" wire:click.prevent="$set('filters.status', '{{ $value }}')" :active="$filters['status'] === $value">{{ $label }}</x-ui.tab-link>
+            <x-ui.tab-link wire:key="lp1-{{ $loop->index }}" href="#" wire:click.prevent="$set('filters.status', '{{ $value }}')" :active="$filters['status'] === $value">{{ $label }}</x-ui.tab-link>
         @endforeach
     </div>
 
@@ -16,7 +16,7 @@
                         <span class="font-mono text-xs text-ink-muted">{{ $request['student']['register_no'] }}</span>
                         <dl class="mt-2 space-y-1 text-sm">
                             @foreach ($request['changes'] as $field => $value)
-                                <div class="flex gap-2"><dt class="text-ink-muted">{{ \App\Support\Format::label($field) }}:</dt><dd class="font-medium text-ink">{{ $value }}</dd></div>
+                                <div wire:key="lp2-{{ $loop->index }}" class="flex gap-2"><dt class="text-ink-muted">{{ \App\Support\Format::label($field) }}:</dt><dd class="font-medium text-ink">{{ $value }}</dd></div>
                             @endforeach
                         </dl>
                         <p class="mt-2 text-sm text-ink-muted">{{ $request['reason'] }}</p>

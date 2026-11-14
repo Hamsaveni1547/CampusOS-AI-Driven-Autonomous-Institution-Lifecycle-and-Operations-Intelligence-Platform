@@ -39,6 +39,31 @@ class UiConventionsTest extends TestCase
         $this->assertSame([], $handRolled, 'Show AI output with <x-ai.result> (the announcement writer is an input panel, not output).');
     }
 
+    public function test_tables_have_an_empty_state_and_loops_are_keyed(): void
+    {
+        $noEmpty = [];
+        $noKey = [];
+
+        foreach ($this->screens() as $name => $blade) {
+            preg_match_all('/<x-ui\.table\b.*?<\/x-ui\.table>/s', $blade, $tables);
+            foreach ($tables[0] as $table) {
+                if (! str_contains($table, 'emptyState')) {
+                    $noEmpty[] = $name;
+                }
+            }
+
+            preg_match_all('/@foreach\s*\([^\n]*\)\s*\n\s*<([a-z][a-z0-9.\-:]*)([^>]*)>/', $blade, $loops, PREG_SET_ORDER);
+            foreach ($loops as [, $tag, $attributes]) {
+                if (! in_array($tag, ['option', 'th', 'td'], true) && ! str_contains($attributes, 'wire:key')) {
+                    $noKey[] = $name.' <'.$tag.'>';
+                }
+            }
+        }
+
+        $this->assertSame([], array_values(array_unique($noEmpty)), 'Give every table an <x-slot:emptyState>.');
+        $this->assertSame([], $noKey, 'Give the first element in every loop a wire:key.');
+    }
+
     public function test_every_status_used_by_status_badges_has_a_colour(): void
     {
         $tones = (array) config('ui.status_tones');

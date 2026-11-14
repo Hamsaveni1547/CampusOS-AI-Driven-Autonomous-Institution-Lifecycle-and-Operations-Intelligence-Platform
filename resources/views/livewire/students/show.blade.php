@@ -28,7 +28,7 @@
                 <div wire:key="cr-{{ $request['id'] }}" class="flex flex-wrap items-start gap-4">
                     <div class="min-w-0 flex-1 text-sm">
                         @foreach ($request['changes'] as $field => $value)
-                            <p><span class="text-ink-muted">{{ \App\Support\Format::label($field) }}:</span> {{ $p[$field] ?? ($field === 'name' ? $student['name'] : ($field === 'category' ? $student['category'] : '—')) }} → <span class="font-medium text-ink">{{ $value }}</span></p>
+                            <p wire:key="lp2-{{ $loop->index }}"><span class="text-ink-muted">{{ \App\Support\Format::label($field) }}:</span> {{ $p[$field] ?? ($field === 'name' ? $student['name'] : ($field === 'category' ? $student['category'] : '—')) }} → <span class="font-medium text-ink">{{ $value }}</span></p>
                         @endforeach
                         <p class="mt-1 text-xs text-ink-muted">{{ $request['reason'] }}</p>
                     </div>

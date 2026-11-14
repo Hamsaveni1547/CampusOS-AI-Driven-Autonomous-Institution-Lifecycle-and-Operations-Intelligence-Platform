@@ -39,7 +39,7 @@
     @else
         <div class="mb-4 flex gap-2">
             @foreach (['pending' => __('Waiting'), 'approved' => __('Approved'), 'rejected' => __('Rejected')] as $value => $label)
-                <x-ui.button size="sm" :variant="$filters['status'] === $value ? 'primary' : 'secondary'" wire:click="$set('filters.status', '{{ $value }}')">{{ $label }}</x-ui.button>
+                <x-ui.button wire:key="lp2-{{ $loop->index }}" size="sm" :variant="$filters['status'] === $value ? 'primary' : 'secondary'" wire:click="$set('filters.status', '{{ $value }}')">{{ $label }}</x-ui.button>
             @endforeach
         </div>
         <x-ui.table loading="filters,gotoPage" :empty="$rows->isEmpty()">

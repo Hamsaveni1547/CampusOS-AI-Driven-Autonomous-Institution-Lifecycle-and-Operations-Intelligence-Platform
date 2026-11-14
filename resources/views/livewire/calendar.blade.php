@@ -20,11 +20,11 @@
         <x-ui.card :padding="false" class="hidden lg:col-span-2 lg:block">
             <div class="grid grid-cols-7 border-b border-line bg-surface-muted/60 text-center text-xs font-medium text-ink-muted">
                 @foreach (['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $weekday)
-                    <div class="py-2">{{ __($weekday) }}</div>
+                    <div wire:key="lp1-{{ $loop->index }}" class="py-2">{{ __($weekday) }}</div>
                 @endforeach
             </div>
             @foreach ($grid as $week)
-                <div class="grid grid-cols-7 border-b border-line last:border-0">
+                <div wire:key="lp2-{{ $loop->index }}" class="grid grid-cols-7 border-b border-line last:border-0">
                     @foreach ($week as $date)
                         @php($key = $date->toDateString())
                         <div wire:key="d-{{ $key }}" @class(['min-h-24 border-r border-line p-1.5 last:border-r-0', 'bg-surface-muted/40' => $date->month !== $start->month])>
@@ -35,7 +35,7 @@
                                 'text-ink' => $date->month === $start->month && $key !== $today,
                             ])>{{ $date->day }}</p>
                             @foreach (array_slice($days[$key] ?? [], 0, 3) as $event)
-                                <p class="mb-0.5 truncate rounded px-1.5 py-0.5 text-[11px] font-medium {{ $tones[$event['type']] ?? $tones['other'] }}" title="{{ $event['title'] }}">{{ $event['title'] }}</p>
+                                <p wire:key="lp3-{{ $loop->index }}" class="mb-0.5 truncate rounded px-1.5 py-0.5 text-[11px] font-medium {{ $tones[$event['type']] ?? $tones['other'] }}" title="{{ $event['title'] }}">{{ $event['title'] }}</p>
                             @endforeach
                             @if (count($days[$key] ?? []) > 3)
                                 <p class="px-1.5 text-[11px] text-ink-muted">+{{ count($days[$key]) - 3 }} {{ __('more') }}</p>
@@ -55,7 +55,7 @@
                     </p>
                     <ul class="mt-1.5 space-y-1.5">
                         @foreach ($dayEvents as $event)
-                            <li class="flex items-start gap-2 text-sm">
+                            <li wire:key="lp4-{{ $loop->index }}" class="flex items-start gap-2 text-sm">
                                 <span class="mt-1.5 size-2 shrink-0 rounded-full {{ explode(' ', $tones[$event['type']] ?? $tones['other'])[0] }} ring-2 ring-inset ring-current {{ explode(' ', $tones[$event['type']] ?? $tones['other'])[1] }}"></span>
                                 <span class="min-w-0">
                                     <span class="font-medium text-ink">{{ $event['title'] }}</span>

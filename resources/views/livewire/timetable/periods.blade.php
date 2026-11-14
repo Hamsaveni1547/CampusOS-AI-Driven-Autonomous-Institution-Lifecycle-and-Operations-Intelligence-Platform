@@ -36,7 +36,7 @@
                         <p class="mb-2 text-sm font-medium text-ink">{{ __('Working days') }}</p>
                         <div class="flex flex-wrap gap-3">
                             @foreach ($days as $value => $label)
-                                <label class="flex items-center gap-1.5 text-sm"><input type="checkbox" value="{{ $value }}" wire:model="form.working_days" class="size-4 rounded border-line-strong text-primary focus:ring-primary">{{ $label }}</label>
+                                <label wire:key="lp2-{{ $loop->index }}" class="flex items-center gap-1.5 text-sm"><input type="checkbox" value="{{ $value }}" wire:model="form.working_days" class="size-4 rounded border-line-strong text-primary focus:ring-primary">{{ $label }}</label>
                             @endforeach
                         </div>
                     </div>

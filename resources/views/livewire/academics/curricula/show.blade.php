@@ -25,7 +25,7 @@
                 @if ($can['edit'])
                     <x-slot:actions><x-ui.button size="sm" variant="ghost" icon="plus" wire:click="openAdd({{ $termNumber }})" :aria-label="__('Add course to this term')" /></x-slot:actions>
                 @endif
-                <x-ui.table>
+                <x-ui.table :empty="$entries === [] || (is_object($entries) && $entries->isEmpty())">
                     <x-slot:head>
                         <x-ui.th>{{ __('Course') }}</x-ui.th>
                         <x-ui.th>{{ __('Category') }}</x-ui.th>
@@ -52,6 +52,7 @@
                             </x-ui.td>
                         </x-ui.tr>
                     @endforeach
+                    <x-slot:emptyState><x-ui.empty-state compact icon="book-open" :title="__('No courses in this term yet')" /></x-slot:emptyState>
                 </x-ui.table>
             </x-ui.card>
         @empty

@@ -18,7 +18,7 @@
     @if ($timetable['clashes'] !== [])
         <x-ui.alert class="mb-6" tone="danger" :title="__('Clashes to fix before publishing')">
             @foreach ($timetable['clashes'] as $clash)
-                <p>{{ $days[$clash['day_of_week']] ?? $clash['day_of_week'] }} {{ $clash['slot'] }}: {{ $clash['kind'] === 'teacher' ? __('teacher also booked for :with', ['with' => $clash['with']]) : __('room also booked for :with', ['with' => $clash['with']]) }}</p>
+                <p wire:key="lp1-{{ $loop->index }}">{{ $days[$clash['day_of_week']] ?? $clash['day_of_week'] }} {{ $clash['slot'] }}: {{ $clash['kind'] === 'teacher' ? __('teacher also booked for :with', ['with' => $clash['with']]) : __('room also booked for :with', ['with' => $clash['with']]) }}</p>
             @endforeach
         </x-ui.alert>
     @endif

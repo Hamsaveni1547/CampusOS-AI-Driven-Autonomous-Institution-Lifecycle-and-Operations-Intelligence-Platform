@@ -69,14 +69,14 @@
                 <p>{{ $explanation['summary'] }}</p>
                 @if ($explanation['suggestion'])<p class="mt-2"><span class="font-medium">{{ __('Suggestion:') }}</span> {{ $explanation['suggestion'] }}</p>@endif
             </x-ai.result>
-        @else
-            <div class="mb-3 flex justify-end">
-                <x-ai.button size="md" wire:click="explain" loading="explain">{{ __('Explain these numbers') }}</x-ai.button>
-            </div>
         @endif
     @endif
 
     @if ($cards !== [])
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-ink">{{ __('Key figures') }}</h2>
+            @if ($aiOn && ! $explanation)<x-ai.button size="md" wire:click="explain" loading="explain">{{ __('Explain these numbers') }}</x-ai.button>@endif
+        </div>
         <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             @foreach ($cards as $card)
                 @php
