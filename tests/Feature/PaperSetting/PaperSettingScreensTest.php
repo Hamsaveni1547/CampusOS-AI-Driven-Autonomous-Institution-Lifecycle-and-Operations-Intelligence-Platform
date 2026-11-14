@@ -3,6 +3,7 @@
 namespace Tests\Feature\PaperSetting;
 
 use App\Livewire\PaperSetting\Board;
+use App\Livewire\PaperSetting\Composer;
 use App\Livewire\PaperSetting\Index;
 use App\Livewire\PaperSetting\Mine;
 use App\Livewire\PaperSetting\NewRequest;
@@ -101,26 +102,54 @@ class PaperSettingScreensTest extends TestCase
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'mine/submit'));
     }
 
-    public function test_board_generates_compares_previews_and_finalises(): void
+    public function test_board_generates_compares_and_links_to_the_composer(): void
     {
         $this->signIn(['permissions' => ['qbank.requests.manage'], 'roles' => ['hod']]);
         $stats = fn (array $units) => ['marks' => 14.0, 'units' => $units, 'outcomes' => ['CO1' => 4.0, 'CO2' => 10.0], 'bloom' => ['remember' => 2, 'apply' => 1], 'difficulty' => ['easy' => 2, 'medium' => 1], 'weightage' => 3.5, 'setters' => 2];
         $papers = [['id' => 'qp1', 'set_code' => 'A', 'origin' => 'generated', 'status' => 'draft', 'final' => false, 'stats' => $stats([1 => 4.0, 4 => 10.0])], ['id' => 'qp2', 'set_code' => 'B', 'origin' => 'variant', 'status' => 'draft', 'final' => false, 'stats' => $stats([2 => 4.0, 4 => 10.0])]];
         Http::fake([
             self::API.'paper-requests/pr1/build' => Http::response(['data' => $this->board($papers)], 201),
-            self::API.'paper-requests/pr1/papers/qp1' => Http::response(['data' => ['id' => 'qp1', 'set_code' => 'A', 'origin' => 'generated', 'status' => 'draft', 'stats' => $stats([]), 'sections' => [['name' => 'Part A', 'marks' => 2.0, 'count' => 2, 'attempt' => null, 'questions' => [['number' => 1, 'text' => 'Define a key.', 'options' => null, 'answer' => 'A key identifies a row.', 'marks' => 2.0, 'co_code' => 'CO1', 'bloom_level' => 'remember']]]]]]),
-            self::API.'paper-requests/pr1/finalise' => Http::response(['data' => $this->board([[...$papers[0], 'final' => true, 'status' => 'submitted']], 'finalised')]),
             self::API.'paper-requests/pr1' => Http::response(['data' => $this->board($papers)]),
         ]);
 
         Livewire::test(Board::class, ['request' => 'pr1'])
             ->assertSee('Dr. Asha')->assertSee('Set A')->assertSee('Set B')->assertSee('Unit 4')->assertSee('Variant')
-            ->call('generate', 3)
-            ->call('open', 'qp1')
-            ->assertSee('Define a key.')->assertSee('A key identifies a row.')
-            ->call('finalise', 'qp1');
+            ->assertSeeHtml(route('paper-setting.compose', 'pr1'))->assertSeeHtml(e(route('paper-setting.compose', ['pr1', 'paper' => 'qp1'])))
+            ->call('generate', 3);
 
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'pr1/build') && $r['mode'] === 'generate' && $r['count'] === 3);
-        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'pr1/finalise') && $r['paper_id'] === 'qp1');
+    }
+
+    public function test_composer_places_locks_fills_and_finalises(): void
+    {
+        $this->signIn(['permissions' => ['qbank.requests.manage'], 'roles' => ['hod']]);
+        $structure = ['sections' => [['title' => 'Module 1', 'rule' => ['type' => 'either_or'], 'slots' => []]]];
+        $place = fn (string $key, int $slot, ?string $question = null, bool $locked = false) => ['key' => $key, 'section' => 0, 'slot' => $slot, 'part' => null, 'marks' => 10.0, 'group' => '0:a', 'constraints' => ['units' => [1], 'cos' => [], 'bloom' => [], 'difficulty' => null, 'type' => null], 'question' => $question, 'locked' => $locked];
+        $question = fn (string $id, string $text) => ['id' => $id, 'unit' => 1, 'type' => 'long', 'marks' => 10.0, 'co_code' => 'CO1', 'bloom_level' => 'apply', 'difficulty' => 'medium', 'weightage' => 4, 'text' => $text, 'options' => null, 'answer' => null, 'setter' => 'Dr. Asha', 'fits' => ['1', '2']];
+        $composer = fn (?array $paper, array $places) => ['pattern' => ['structure' => $structure, 'instructions' => [], 'answerable_marks' => 10.0], 'source' => 'pool', 'paper' => $paper, 'places' => $places,
+            'questions' => [$question('q1', 'Explain joins.'), $question('q2', 'Explain views.')], 'short' => []];
+        $draft = ['id' => 'qp9', 'set_code' => 'C', 'origin' => 'manual', 'status' => 'draft', 'stats' => ['marks' => 10.0, 'units' => [1 => 10.0], 'outcomes' => ['CO1' => 10.0], 'bloom' => [], 'difficulty' => ['medium' => 1], 'weightage' => 4, 'setters' => 1], 'empty' => []];
+        Http::fake([
+            self::API.'paper-requests/pr1/composer*' => Http::sequence()
+                ->push(['data' => $composer(null, [$place('1', 1), $place('2', 2)])])
+                ->push(['data' => $composer(null, [$place('1', 1), $place('2', 2)])])
+                ->whenEmpty(Http::response(['data' => $composer($draft, [$place('1', 1, 'q1', true), $place('2', 2, 'q2')])])),
+            self::API.'paper-requests/pr1/compose' => Http::response(['data' => $composer($draft, [$place('1', 1, 'q1'), $place('2', 2)])], 201),
+            self::API.'paper-requests/pr1/finalise' => Http::response(['data' => $this->board([], 'finalised')]),
+        ]);
+
+        Livewire::test(Composer::class, ['request' => 'pr1'])
+            ->assertSee('Module 1')->assertSee('OR')->assertSee('Empty: choose a question')
+            ->call('select', '1')->assertSee('Explain joins.')
+            ->call('place', 'q1')->assertSet('paper', 'qp9')
+            ->assertSee('Explain views.')->assertSee('Choose as final')
+            ->call('toggleLock', '2')
+            ->call('autoFill')
+            ->call('finalise')->assertRedirect(route('paper-setting.show', 'pr1'));
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'pr1/compose') && ($r['placements'] ?? null) === ['1' => 'q1'] && $r['source'] === 'pool' && ! isset($r['paper_id']));
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'pr1/compose') && ($r['paper_id'] ?? null) === 'qp9' && ($r['locked'] ?? null) === ['1', '2']);
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'pr1/compose') && ($r['fill'] ?? false) === true);
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'pr1/finalise') && $r['paper_id'] === 'qp9');
     }
 }
