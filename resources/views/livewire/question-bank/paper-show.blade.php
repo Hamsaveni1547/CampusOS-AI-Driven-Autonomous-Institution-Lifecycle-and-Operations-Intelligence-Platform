@@ -21,8 +21,36 @@
         </x-slot:more>
     </x-ui.page-header>
 
+    @php
+        $steps = ['draft' => __('Composed'), 'submitted' => __('Exam cell review'), 'approved' => __('Approved'), 'sealed' => __('Sealed')];
+        $at = array_search($paper['status'], array_keys($steps), true);
+        $released = $paper['status'] === 'sealed' && $paper['release_window'] && now()->greaterThanOrEqualTo(\Illuminate\Support\Carbon::parse($paper['release_window']['opens']));
+    @endphp
+    <ol class="mb-6 grid grid-cols-2 gap-2 text-xs sm:grid-cols-5">
+        @foreach ([...$steps, 'release' => __('Opens for printing')] as $key => $label)
+            @php($done = $key === 'release' ? $released : $loop->index < $at || ($key === 'sealed' && $paper['status'] === 'sealed'))
+            @php($current = $key === 'release' ? ($paper['status'] === 'sealed' && ! $released) : $loop->index === $at && $key !== 'sealed')
+            <li wire:key="step-{{ $key }}" @class(['rounded-lg border px-3 py-2', 'border-success/40 bg-success/5 text-success' => $done, 'border-primary bg-primary/5 font-medium text-primary' => $current, 'border-line text-ink-muted' => ! $done && ! $current])>
+                <span class="flex items-center gap-1.5"><x-ui.icon :name="$done ? 'circle-check' : ($current ? 'circle-dot' : 'circle')" class="size-3.5" />{{ $label }}</span>
+                @if ($key === 'release')
+                    <span class="mt-0.5 block text-[11px] font-normal text-ink-muted">{{ $paper['release_window'] ? \App\Support\Format::dateTime($paper['release_window']['opens']) : __('Needs an exam date') }}</span>
+                @endif
+            </li>
+        @endforeach
+    </ol>
+
     @if ($paper['remarks'] && $paper['status'] === 'draft')
-        <x-ui.alert class="mb-4" tone="warning">{{ __('Sent back: :r', ['r' => $paper['remarks']]) }}</x-ui.alert>
+        <x-ui.alert class="mb-4" tone="warning">
+            {{ __('Sent back: :r', ['r' => $paper['remarks']]) }}
+            @if ($paper['can']['compose'] ?? false)
+                <a class="ml-2 font-medium underline" href="{{ route('paper-setting.compose', [$paper['request']['id'], 'paper' => $paper['id']]) }}" wire:navigate>{{ __('Change it in the composer') }}</a>
+            @endif
+        </x-ui.alert>
+    @endif
+    @if ($paper['request'] ?? null)
+        <p class="mb-4 text-sm text-ink-muted">{{ __('Built from the paper-setting request') }}
+            @if ($canManageRequests)<a class="font-medium text-primary hover:underline" href="{{ route('paper-setting.show', $paper['request']['id']) }}" wire:navigate>{{ $paper['request']['title'] }}</a>@else{{ $paper['request']['title'] }}@endif
+        </p>
     @endif
 
     <x-ui.card class="mb-6">

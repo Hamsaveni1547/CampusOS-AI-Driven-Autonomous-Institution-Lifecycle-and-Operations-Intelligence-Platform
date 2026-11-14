@@ -230,6 +230,21 @@ class QuestionBankScreensTest extends TestCase
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'qp1/review') && $r['approve'] === false && $r['remarks'] === 'Too easy');
     }
 
+    public function test_returned_paper_links_back_to_its_request_and_composer(): void
+    {
+        $this->signIn(['permissions' => ['qbank.papers.set', 'qbank.requests.manage'], 'roles' => ['hod']]);
+        Http::fake([
+            self::API.'question-papers/qp1/access-logs' => Http::response(['data' => []]),
+            self::API.'question-papers/qp1' => Http::response(['data' => [...$this->paper('draft'), 'remarks' => 'Q3 repeats last year.',
+                'exam' => ['id' => null, 'cycle' => 'Second IA test', 'date' => '2026-12-01', 'starts_at' => '10:00'], 'release_window' => ['opens' => '2026-12-01T09:30:00+05:30', 'closes' => '2026-12-01T11:30:00+05:30'],
+                'request' => ['id' => 'pr1', 'title' => 'IA2 paper', 'status' => 'open'], 'can' => [...$this->paper('draft')['can'], 'compose' => true]]]),
+        ]);
+
+        Livewire::test(PaperShow::class, ['paper' => 'qp1'])
+            ->assertSee('Sent back: Q3 repeats last year.')->assertSee('Exam cell review')->assertSee('Opens for printing')->assertSee('01 Dec 2026, 09:30 AM')->assertSee('Second IA test')
+            ->assertSeeHtml(e(route('paper-setting.compose', ['pr1', 'paper' => 'qp1'])))->assertSeeHtml(route('paper-setting.show', 'pr1'));
+    }
+
     public function test_closed_release_window_shows_a_message_instead_of_the_paper(): void
     {
         Http::fake([

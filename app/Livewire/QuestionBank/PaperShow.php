@@ -67,6 +67,7 @@ class PaperShow extends Component
         return view('livewire.question-bank.paper-show', [
             'paper' => $paper,
             'content' => $content,
+            'canManageRequests' => $this->can('qbank.requests.manage'),
             'logs' => $paper['can']['logs'] ? (array) $this->api()->withoutCache(fn () => $this->api()->get('question-papers/'.$this->paperId.'/access-logs'))->data() : [],
         ])->title($paper['course']['code'].' '.__('Set :s', ['s' => $paper['set_code']]));
     }
