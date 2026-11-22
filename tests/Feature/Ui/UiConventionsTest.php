@@ -33,7 +33,7 @@ class UiConventionsTest extends TestCase
     public function test_ai_output_uses_the_shared_ai_result_card(): void
     {
         $handRolled = collect($this->screens())
-            ->filter(fn (string $blade, string $name) => $name !== 'announcements/manage' && preg_match('/border-violet-200 bg-violet-50(?!0)/', $blade) === 1)
+            ->filter(fn (string $blade, string $name) => $name !== 'announcements/compose' && preg_match('/border-violet-200 bg-violet-50(?!0)/', $blade) === 1)
             ->keys()->all();
 
         $this->assertSame([], $handRolled, 'Show AI output with <x-ai.result> (the announcement writer is an input panel, not output).');
