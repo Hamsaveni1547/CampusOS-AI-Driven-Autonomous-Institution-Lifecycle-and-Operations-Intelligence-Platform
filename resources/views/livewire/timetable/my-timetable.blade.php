@@ -9,7 +9,7 @@
         <x-ui.alert tone="info" class="mb-4" :title="__('Subscribe to your timetable')">
             <p>{{ __('In Google Calendar choose "Other calendars → From URL" (on a phone: add a subscribed calendar) and paste this private link. Classes update automatically.') }}</p>
             <div class="mt-2 flex items-center gap-2" x-data="{ copied: false }">
-                <input type="text" readonly value="{{ $calendarUrl }}" class="min-w-0 flex-1 rounded-md border border-line bg-surface px-2 py-1 font-mono text-xs" x-ref="link" />
+                <input type="text" readonly value="{{ $calendarUrl }}" class="cos-control cos-control-sm min-w-0 flex-1 font-mono" x-ref="link" />
                 <x-ui.button size="sm" variant="secondary" icon="copy" x-on:click="navigator.clipboard.writeText($refs.link.value); copied = true"><span x-text="copied ? '{{ __('Copied') }}' : '{{ __('Copy') }}'"></span></x-ui.button>
             </div>
             <p class="mt-1 text-xs">{{ __('Keep this link private: anyone with it can see your timetable.') }}</p>

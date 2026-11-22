@@ -89,13 +89,13 @@
                                 <div class="mt-2 flex flex-wrap items-center gap-4 pl-[3.5rem] text-xs text-ink-muted">
                                     @if ($section['rule_type'] === 'either_set')
                                         <label class="flex items-center gap-1.5">{{ __('Set') }}
-                                            <select wire:model.live="p.sections.{{ $s }}.slots.{{ $q }}.set" class="h-7 rounded border border-line bg-surface px-1.5 text-xs text-ink" aria-label="{{ __('Set of Q:n', ['n' => $number]) }}">
+                                            <select wire:model.live="p.sections.{{ $s }}.slots.{{ $q }}.set" class="cos-control cos-control-sm" aria-label="{{ __('Set of Q:n', ['n' => $number]) }}">
                                                 <option value="">{{ __('Choose') }}</option><option value="1">{{ __('Set 1') }}</option><option value="2">{{ __('Set 2') }}</option>
                                             </select>
                                         </label>
                                     @endif
                                     @if ($section['rule_type'] === 'either_or')
-                                        <label class="flex items-center gap-1.5">{{ __('OR pair') }} <input type="text" wire:model.live.debounce.400ms="p.sections.{{ $s }}.slots.{{ $q }}.group" class="h-7 w-14 rounded border border-line bg-surface px-2 text-xs text-ink" aria-label="{{ __('OR pair of Q:n', ['n' => $number]) }}"></label>
+                                        <label class="flex items-center gap-1.5">{{ __('OR pair') }} <input type="text" wire:model.live.debounce.400ms="p.sections.{{ $s }}.slots.{{ $q }}.group" class="cos-control cos-control-sm w-14" aria-label="{{ __('OR pair of Q:n', ['n' => $number]) }}"></label>
                                     @endif
                                     <label class="flex items-center gap-1.5"><input type="checkbox" wire:model.live="p.sections.{{ $s }}.slots.{{ $q }}.optional" class="accent-primary">{{ __('Optional (may be skipped)') }}</label>
                                     <button type="button" wire:click="addPart({{ $s }}, {{ $q }})" class="text-primary hover:underline">+ {{ __('Add part (a, b, c)') }}</button>

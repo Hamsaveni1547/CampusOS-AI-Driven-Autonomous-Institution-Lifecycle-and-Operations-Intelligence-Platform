@@ -43,7 +43,7 @@
                                                                 @foreach ($rows as $i => $row)
                                                                     <tr wire:key="row-{{ $setting['key'] }}-{{ $i }}" class="border-t border-line">
                                                                         @foreach (array_keys($row) as $column)
-                                                                            <td wire:key="cell-{{ $setting['key'] }}-{{ $i }}-{{ $column }}" class="px-2 py-1.5"><input type="text" wire:model="values.{{ $setting['key'] }}.{{ $i }}.{{ $column }}" class="w-full rounded-md border border-line bg-surface px-2 py-1 text-sm" /></td>
+                                                                            <td wire:key="cell-{{ $setting['key'] }}-{{ $i }}-{{ $column }}" class="px-2 py-1.5"><input type="text" wire:model="values.{{ $setting['key'] }}.{{ $i }}.{{ $column }}" class="cos-control cos-control-sm w-full" /></td>
                                                                         @endforeach
                                                                         <td class="px-2"><button type="button" wire:click="removeRow('{{ $setting['key'] }}', {{ $i }})" class="text-ink-subtle hover:text-danger" aria-label="{{ __('Remove row') }}"><x-ui.icon name="x" class="size-4" /></button></td>
                                                                     </tr>

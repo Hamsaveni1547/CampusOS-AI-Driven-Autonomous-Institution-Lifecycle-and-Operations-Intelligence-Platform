@@ -4,7 +4,8 @@
     <x-ui.button variant="danger" wire:click="delete" loading="delete">Delete</x-ui.button>
     <x-ui.button variant="ghost" icon="x" square label="Close" />
 
-    variant: primary | secondary | soft | ghost | danger | link      size: sm | md | lg
+    variant: primary | secondary | soft | ghost | danger | link | ai      size: sm | md | lg
+    ai: an AI action (violet, with a sparkle); use <x-ai.button>, which sets it.
     loading: Livewire action/property name; shows a spinner and disables while it runs.
              Use loading="1" on submit buttons to react to any request of the component.
 --}}
@@ -29,6 +30,7 @@
         'ghost' => 'text-ink-muted hover:bg-surface-muted hover:text-ink',
         'danger' => 'bg-danger text-white shadow-xs hover:bg-danger-hover',
         'link' => 'text-primary underline-offset-4 hover:underline px-0! h-auto!',
+        'ai' => 'border border-violet-300 bg-violet-50 text-violet-700 shadow-xs hover:bg-violet-100 dark:border-violet-700 dark:bg-violet-950/40 dark:text-violet-300 dark:hover:bg-violet-900/40',
     ];
     $sizes = $square
         ? ['sm' => 'size-8', 'md' => 'size-9', 'lg' => 'size-10']

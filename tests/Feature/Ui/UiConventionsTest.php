@@ -77,6 +77,46 @@ class UiConventionsTest extends TestCase
         $this->assertSame([], $offenders, 'Save the component element in init() and query from it.');
     }
 
+    /**
+     * Blade cannot compile a component tag with a directive (@if…@endif) inside its attributes: the raw <x-…> tag
+     * reaches the browser as an unknown element and swallows what follows (the broken "Draft with AI" button).
+     */
+    public function test_every_view_compiles_its_components(): void
+    {
+        $compiler = app('blade.compiler');
+        $raw = collect($this->views())
+            ->map(fn (string $blade) => preg_match('/<x-[a-z][^\s>]*/', $compiler->compileString($blade), $m) === 1 ? $m[0] : null)
+            ->filter()->all();
+
+        $this->assertSame([], $raw, 'Move @if/@endif out of component tags: use :attr="…" bindings or two separate tags.');
+    }
+
+    /**
+     * Form controls share one look: <x-ui.input>/<x-ui.select>, or the .cos-control class (.cos-control-sm in tables).
+     */
+    public function test_form_controls_use_the_shared_control_style(): void
+    {
+        $offenders = collect($this->views())
+            ->map(fn (string $blade) => preg_replace('/\{\{--.*?--\}\}/s', '', $blade) ?? $blade)
+            ->filter(fn (string $blade) => preg_match_all('/<(select|input type="(?:text|number|time|date|email|search)")\b[^>]*>/', $blade, $m) > 0
+                && collect($m[0])->contains(fn (string $tag) => ! str_contains($tag, 'cos-control') && ! str_contains($tag, 'sr-only') && ! str_contains($tag, '$attributes')))
+            ->keys()->values()->all();
+
+        $this->assertSame([], $offenders, 'Use <x-ui.input>/<x-ui.select> or class="cos-control cos-control-sm".');
+    }
+
+    /**
+     * AI actions use <x-ai.button> (the "ai" button variant), not hand-written violet buttons.
+     */
+    public function test_ai_buttons_use_the_shared_variant(): void
+    {
+        $offenders = collect($this->views())
+            ->filter(fn (string $blade, string $name) => $name !== 'components/ui/button' && preg_match('/<button[^>]*border-violet-300/', $blade) === 1)
+            ->keys()->values()->all();
+
+        $this->assertSame([], $offenders, 'Use <x-ai.button>.');
+    }
+
     public function test_every_status_used_by_status_badges_has_a_colour(): void
     {
         $tones = (array) config('ui.status_tones');
@@ -92,6 +132,21 @@ class UiConventionsTest extends TestCase
     private function screens(): array
     {
         $root = resource_path('views/livewire');
+
+        return collect(File::allFiles($root))
+            ->filter(fn ($file) => str_ends_with($file->getFilename(), '.blade.php'))
+            ->mapWithKeys(fn ($file) => [str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1, -strlen('.blade.php'))) => $file->getContents()])
+            ->all();
+    }
+
+    /**
+     * Every Blade view, shared components included.
+     *
+     * @return array<string, string> "folder/name" => blade source
+     */
+    private function views(): array
+    {
+        $root = resource_path('views');
 
         return collect(File::allFiles($root))
             ->filter(fn ($file) => str_ends_with($file->getFilename(), '.blade.php'))

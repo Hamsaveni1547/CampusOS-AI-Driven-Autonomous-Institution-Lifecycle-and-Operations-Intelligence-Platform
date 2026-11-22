@@ -169,6 +169,11 @@
             dark:bg-surface-muted/60;
     }
 
+    /* Compact control inside tables and toolbars (matrix cells, row pickers). */
+    .cos-control-sm {
+        @apply w-auto px-2 py-1 text-xs;
+    }
+
     .cos-control-invalid {
         @apply border-danger focus:border-danger focus:ring-danger/25;
     }

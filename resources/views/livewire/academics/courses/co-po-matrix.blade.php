@@ -37,7 +37,7 @@
                                     @foreach ($d['pos'] as $po)
                                         <td wire:key="c-{{ $co['id'] }}-{{ $po['id'] }}" class="px-1 py-1 text-center">
                                             <select wire:model.live="levels.{{ $co['id'] }}.{{ $po['id'] }}" @disabled(! $canManage) aria-label="{{ $co['code'] }} → {{ $po['code'] }}"
-                                                @class(['h-8 w-12 rounded border border-line text-center text-xs', 'bg-primary/20 font-semibold' => ($levels[$co['id']][$po['id']] ?? 0) === 3, 'bg-primary/10' => ($levels[$co['id']][$po['id']] ?? 0) === 2, 'bg-primary/5' => ($levels[$co['id']][$po['id']] ?? 0) === 1, 'bg-surface' => ($levels[$co['id']][$po['id']] ?? 0) === 0])>
+                                                @class(['cos-control cos-control-sm w-12 text-center', 'bg-primary/20 font-semibold' => ($levels[$co['id']][$po['id']] ?? 0) === 3, 'bg-primary/10' => ($levels[$co['id']][$po['id']] ?? 0) === 2, 'bg-primary/5' => ($levels[$co['id']][$po['id']] ?? 0) === 1, 'bg-surface' => ($levels[$co['id']][$po['id']] ?? 0) === 0])>
                                                 <option value="0">–</option><option value="1">1</option><option value="2">2</option><option value="3">3</option>
                                             </select>
                                         </td>

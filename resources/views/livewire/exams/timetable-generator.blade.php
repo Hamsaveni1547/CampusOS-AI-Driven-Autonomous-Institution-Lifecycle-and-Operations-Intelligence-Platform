@@ -60,10 +60,10 @@
                                         @endif
                                     </span>
                                 </span>
-                                <select class="h-8 rounded-md border border-line bg-surface px-2 text-xs" aria-label="{{ __('Day for :c', ['c' => $exam['course']['code']]) }}" wire:change="move({{ $index }}, 'date', $event.target.value)">
+                                <select class="cos-control cos-control-sm" aria-label="{{ __('Day for :c', ['c' => $exam['course']['code']]) }}" wire:change="move({{ $index }}, 'date', $event.target.value)">
                                     @foreach ($dayOptions as $value => $label)<option wire:key="do-{{ $exam['course']['id'] }}-{{ $value }}" value="{{ $value }}" @selected($value === $exam['date'])>{{ $label }}</option>@endforeach
                                 </select>
-                                <select class="h-8 rounded-md border border-line bg-surface px-2 text-xs" aria-label="{{ __('Session for :c', ['c' => $exam['course']['code']]) }}" wire:change="move({{ $index }}, 'session', $event.target.value)">
+                                <select class="cos-control cos-control-sm" aria-label="{{ __('Session for :c', ['c' => $exam['course']['code']]) }}" wire:change="move({{ $index }}, 'session', $event.target.value)">
                                     @foreach ($sessionOptions as $value => $label)<option wire:key="so-{{ $exam['course']['id'] }}-{{ $value }}" value="{{ $value }}" @selected($value === $exam['session'])>{{ $label }}</option>@endforeach
                                 </select>
                             </div>

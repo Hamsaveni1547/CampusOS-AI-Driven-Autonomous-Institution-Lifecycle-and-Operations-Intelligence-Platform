@@ -76,7 +76,7 @@
                 <x-ui.card :title="$place ? __('Questions for Q:k (:m marks)', ['k' => $place['part'] ? $place['slot'].'('.$place['part'].')' : $place['slot'], 'm' => $place['marks'] + 0]) : __('Choose a place')" :description="$place ? ($limits($place['constraints']) ?: __('Any unit or CO.')) : __('Click a question number on the left to see the questions that fit it.')" :padding="false">
                     @if ($place)
                         <div class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2 text-xs">
-                            <select wire:model.live="unitFilter" class="rounded-md border border-line bg-surface px-2 py-1 text-xs">
+                            <select wire:model.live="unitFilter" class="cos-control cos-control-sm">
                                 <option value="">{{ __('All units') }}</option>
                                 @foreach ($questions->pluck('unit')->filter()->unique()->sort() as $u)<option wire:key="uf-{{ $u }}" value="{{ $u }}">{{ __('Unit :u', ['u' => $u]) }}</option>@endforeach
                             </select>
