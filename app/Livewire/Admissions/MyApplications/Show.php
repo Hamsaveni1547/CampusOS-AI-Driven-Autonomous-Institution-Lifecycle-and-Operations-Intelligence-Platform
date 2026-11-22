@@ -3,6 +3,7 @@
 namespace App\Livewire\Admissions\MyApplications;
 
 use App\Livewire\Concerns\InteractsWithApi;
+use App\Support\AiFeatures;
 use App\Support\Lookups;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -27,6 +28,9 @@ class Show extends Component
 
     /** @var array<string, TemporaryUploadedFile|null> document type => upload */
     public array $uploads = [];
+
+    /** @var array<string, array<string, mixed>> AI verdict per document type for uploads made on this visit */
+    public array $checks = [];
 
     public string $reason = '';
 
@@ -128,9 +132,35 @@ class Show extends Component
             $stored = $this->api()->upload($file, 'document');
 
             return $this->api()->post('me/applications/'.$this->applicationId.'/documents', ['document_type' => $type, 'file_id' => $stored['id']]);
-        }, fieldMap: ['file_id' => 'uploads.'.$type, 'document_type' => 'uploads.'.$type], onSuccess: fn () => $this->toast('success', __('Document uploaded')));
+        }, fieldMap: ['file_id' => 'uploads.'.$type, 'document_type' => 'uploads.'.$type], onSuccess: function ($response) use ($type): void {
+            $this->toast('success', __('Document uploaded'));
+            $this->checkUpload($type, $response);
+        });
 
         $this->uploads[$type] = null;
+    }
+
+    /**
+     * Ask the AI whether the upload is the document asked for. A wrong document is shown at once; the AI being off
+     * or busy never blocks the upload.
+     */
+    private function checkUpload(string $type, mixed $response): void
+    {
+        if (! app(AiFeatures::class)->on('documents')) {
+            return;
+        }
+
+        $document = collect((array) ($response->data('documents') ?? []))->firstWhere('document_type', $type);
+
+        if ($document === null) {
+            return;
+        }
+
+        try {
+            $this->checks[$type] = (array) $this->api()->post('ai/me/applications/'.$this->applicationId.'/documents/'.$document['id'].'/check')->data();
+        } catch (\Throwable) {
+            unset($this->checks[$type]);
+        }
     }
 
     public function submit(): void

@@ -242,6 +242,23 @@ class AdmissionsScreensTest extends TestCase
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'a1/submit'));
     }
 
+    public function test_applicant_is_told_at_once_when_the_upload_is_the_wrong_document(): void
+    {
+        $this->signIn(['permissions' => [], 'roles' => ['applicant']]);
+        Http::fake([
+            self::API.'ai/status' => Http::response(['data' => ['configured' => true, 'documents' => true]]),
+            self::API.'files' => Http::response(['data' => ['id' => '01JBXFILE00000000000000002']], 201),
+            self::API.'ai/me/applications/a1/documents/d1/check' => Http::response(['data' => ['status' => 'wrong_document', 'kind' => 'aadhaar', 'mismatches' => 0, 'fields' => [],
+                'message' => 'This looks like the Aadhaar card, not the SSLC / 10th marks card. Please upload the SSLC / 10th marks card.']]),
+            self::API.'me/applications/a1/documents' => Http::response(['data' => $this->application('draft')]),
+            self::API.'me/applications/a1' => Http::response(['data' => $this->application('draft', ['documents' => []])]),
+        ]);
+
+        Livewire::test(MyApplication::class, ['application' => 'a1'])
+            ->set('uploads.marks_card', UploadedFile::fake()->create('aadhaar.pdf', 100, 'application/pdf'))
+            ->assertSee('This looks like the Aadhaar card, not the SSLC / 10th marks card.');
+    }
+
     public function test_applicant_accepts_offer(): void
     {
         $this->signIn(['permissions' => [], 'roles' => ['applicant']]);

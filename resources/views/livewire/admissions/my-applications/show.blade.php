@@ -65,6 +65,11 @@
                                 @if ($document['remarks'])<p class="text-xs text-danger">{{ $document['remarks'] }}</p>@endif
                             @endif
                             @error('uploads.'.$type)<p class="text-xs text-danger">{{ $message }}</p>@enderror
+                            @if (($checks[$type]['status'] ?? null) === 'wrong_document' || ($checks[$type]['status'] ?? null) === 'unreadable')
+                                <p class="mt-1 flex items-start gap-1 text-xs text-danger" role="alert"><x-ui.icon name="triangle-alert" class="mt-px size-3.5 shrink-0" />{{ $checks[$type]['message'] }}</p>
+                            @elseif (($checks[$type]['status'] ?? null) === 'checked')
+                                <p class="mt-1 flex items-center gap-1 text-xs text-success"><x-ui.icon name="circle-check" class="size-3.5" />{{ $checks[$type]['mismatches'] > 0 ? __('Looks like the right document; :n detail(s) differ from your form. Please check them.', ['n' => $checks[$type]['mismatches']]) : __('Looks like the right document.') }}</p>
+                            @endif
                         </div>
                         @if ($document)<x-ui.status-badge :status="$document['status']" size="sm" />@endif
                         <label class="cursor-pointer">

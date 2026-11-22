@@ -39,14 +39,20 @@
     <x-ui.modal name="ai-document" :title="__('AI reading')" :description="__('What the document says compared with the form. Always look at the document before deciding.')" size="lg">
         @if ($aiCheck)
             <div class="mb-4 flex flex-wrap items-center gap-2">
-                <x-ui.badge>{{ \App\Support\Format::label($aiCheck['kind']) }}</x-ui.badge>
+                <x-ui.badge>{{ __('Looks like: :k', ['k' => $aiCheck['kind_label'] ?? \App\Support\Format::label($aiCheck['kind'])]) }}@isset($aiCheck['confidence']) · {{ (int) round($aiCheck['confidence'] * 100) }}%@endisset</x-ui.badge>
                 @if (! $aiCheck['legible'])<x-ui.badge tone="warning">{{ __('Hard to read') }}</x-ui.badge>@endif
-                @if ($aiCheck['mismatches'] > 0)
+                @if (($aiCheck['status'] ?? null) === 'wrong_document')
+                    <x-ui.badge tone="danger">{{ __('Wrong document') }}</x-ui.badge>
+                @elseif ($aiCheck['mismatches'] > 0)
                     <x-ui.badge tone="danger">{{ trans_choice(':n mismatch|:n mismatches', $aiCheck['mismatches'], ['n' => $aiCheck['mismatches']]) }}</x-ui.badge>
                 @else
                     <x-ui.badge tone="success">{{ __('Matches the form') }}</x-ui.badge>
                 @endif
             </div>
+            @if ($aiCheck['message'] ?? null)
+                <x-ui.alert class="mb-3" :tone="($aiCheck['status'] ?? '') === 'wrong_document' ? 'danger' : 'warning'">{{ $aiCheck['message'] }}</x-ui.alert>
+            @endif
+            @if ($aiCheck['fields'] !== [])
             <div class="overflow-x-auto rounded-lg border border-line">
                 <table class="w-full text-sm">
                     <thead class="bg-surface-muted text-left text-xs text-ink-muted">
@@ -67,6 +73,7 @@
                     </tbody>
                 </table>
             </div>
+            @endif
             @if ($aiCheck['notes'])<p class="mt-3 text-sm text-ink-muted">{{ $aiCheck['notes'] }}</p>@endif
         @endif
         <x-slot:footer>
