@@ -265,6 +265,8 @@ Route::middleware(['campus.auth'])->group(function (): void {
                 Route::livewire('users/{user}', Admin\Users\Show::class)->name('users.show');
             });
             Route::livewire('roles', Admin\Roles\Index::class)->middleware('permission:identity.roles.view')->name('roles.index');
+            Route::livewire('roles/new', Admin\Roles\Editor::class)->middleware('permission:identity.roles.manage')->name('roles.create');
+            Route::livewire('roles/{role}', Admin\Roles\Editor::class)->middleware('permission:identity.roles.view')->name('roles.edit');
             Route::livewire('institution', Admin\Institution\Edit::class)->middleware('permission:institution.profile.manage')->name('institution.edit');
             Route::livewire('settings', Admin\Settings\Index::class)->middleware('permission:admin.settings.view')->name('settings.index');
             Route::livewire('templates', Admin\Templates\Index::class)->middleware('permission:communication.templates.manage,communication.deliveries.view')->name('templates.index');

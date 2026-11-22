@@ -16,6 +16,21 @@ class DocumentsTest extends TestCase
             ->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertSee('%PDF-1.7', false);
     }
 
+    public function test_uploaded_file_downloads_through_its_signed_link(): void
+    {
+        $this->signIn(['roles' => ['faculty']]);
+        $signed = 'http://api.test/api/v1/files/01M81S8AQMPS91JKBH35SQ0G2E/download?user=u1&expires=1&signature=abc';
+        Http::fake([
+            self::API.'files/01M81S8AQMPS91JKBH35SQ0G2E/download-url' => Http::response(['data' => ['url' => $signed, 'expires_in_seconds' => 300]]),
+            self::API.'files/01M81S8AQMPS91JKBH35SQ0G2E/download*' => Http::response('%PDF-1.7 notes', 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="unit-3.pdf"']),
+            self::API.'files/01ARZ3NDEKTSV4RRFFQ69G5FAV/download-url' => Http::response(['message' => 'Forbidden.'], 403),
+        ]);
+
+        $this->get(route('files.download', '01M81S8AQMPS91JKBH35SQ0G2E'))->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertSee('%PDF-1.7 notes', false);
+        Http::assertSent(fn ($r) => $r->url() === $signed);
+        $this->get(route('files.download', '01ARZ3NDEKTSV4RRFFQ69G5FAV'))->assertForbidden();
+    }
+
     public function test_public_verify_page_shows_genuine_and_unknown_codes(): void
     {
         Http::fake([

@@ -200,6 +200,7 @@
         "finance.reports.view",
         "hr.employees.view",
         "identity.role_assignments.view",
+        "identity.roles.manage",
         "identity.roles.view",
         "identity.users.view",
         "learning.insights.view",

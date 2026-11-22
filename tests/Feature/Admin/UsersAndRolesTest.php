@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Livewire\Admin\Roles\Editor as RoleEditor;
 use App\Livewire\Admin\Roles\Index as Roles;
 use App\Livewire\Admin\Users\Index as Users;
 use App\Livewire\Admin\Users\Show as UserShow;
@@ -174,34 +175,38 @@ class UsersAndRolesTest extends TestCase
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'reset-password') && $r['mode'] === 'temporary_password');
     }
 
-    public function test_roles_built_in_are_read_only_and_custom_roles_save_permissions(): void
+    public function test_built_in_roles_change_for_this_college_on_their_own_page_and_reset(): void
     {
+        $copy = [...$this->roles()[0], 'id' => 'r1c', 'is_customised' => true, 'permissions' => ['identity.users.view'], 'changes' => ['added' => ['identity.users.view'], 'removed' => []]];
         Http::fake([
             self::API.'permissions' => Http::response(['data' => [['module' => 'hr', 'permissions' => [
-                ['name' => 'hr.employees.view', 'description' => 'View staff', 'is_sensitive' => false],
+                ['name' => 'identity.users.view', 'description' => 'View users', 'is_sensitive' => false],
                 ['name' => 'hr.employees.manage', 'description' => 'Manage staff', 'is_sensitive' => true],
             ]]]]),
-            self::API.'roles/r1' => Http::response(['data' => $this->roles()[0]]),
-            self::API.'roles/r9' => fn (Request $r) => Http::response(['data' => $this->roles()[1]]),
+            self::API.'roles/r1c/reset' => Http::response(['data' => $this->roles()[0]]),
+            self::API.'roles/r1c' => Http::response(['data' => $copy]),
+            self::API.'roles/r1' => fn (Request $r) => Http::response(['data' => $r->method() === 'PATCH' ? $copy : [...$this->roles()[0], 'permissions' => []]]),
+            self::API.'roles/r9' => Http::response(['data' => $this->roles()[1]]),
             self::API.'roles*' => Http::response(['data' => $this->roles()]),
         ]);
 
-        $component = Livewire::test(Roles::class)
-            ->assertSee('Exam cell')
-            ->assertSee('Built-in')
-            ->call('open', 'r1')
-            ->assertSet('readOnly', true)
-            ->call('save');
+        Livewire::test(Roles::class)->assertSee('Exam cell')->assertSee('Built-in')->assertSeeHtml(route('roles.edit', 'r1'))->assertSeeHtml(route('roles.create'));
 
-        Http::assertNotSent(fn (Request $r) => $r->method() === 'PATCH');
+        // Built-in: only permissions change; a permission the admin lacks stays locked even with "All".
+        Livewire::test(RoleEditor::class, ['role' => 'r1'])
+            ->assertSee('Built-in role. You can change what it may do in this college')
+            ->call('toggleModule', ['identity.users.view', 'hr.employees.manage'], true)
+            ->assertSet('form.permissions', ['identity.users.view'])
+            ->call('save')->assertRedirect(route('roles.edit', 'r1c'));
+        Http::assertSent(fn (Request $r) => $r->method() === 'PATCH' && str_ends_with($r->url(), 'roles/r1') && $r['permissions'] === ['identity.users.view'] && ! isset($r['display_name']));
 
-        $component->call('open', 'r9')
-            ->assertSet('readOnly', false)
-            ->call('toggleModule', ['hr.employees.view', 'hr.employees.manage'], true)
-            ->assertSet('form.permissions', ['hr.employees.view', 'hr.employees.manage'])
-            ->call('save')
-            ->assertHasNoErrors();
+        Livewire::test(RoleEditor::class, ['role' => 'r1c'])
+            ->assertSee('Changed for this college')->assertSee('1 added, 0 removed')
+            ->call('resetToDefault')->assertRedirect(route('roles.edit', 'r1'));
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), 'roles/r1c/reset'));
 
-        Http::assertSent(fn (Request $r) => $r->method() === 'PATCH' && str_ends_with($r->url(), 'roles/r9') && $r['permissions'] === ['hr.employees.view', 'hr.employees.manage']);
+        // Custom roles keep full editing.
+        Livewire::test(RoleEditor::class, ['role' => 'r9'])->set('form.display_name', 'Exam cell team')->call('save')->assertHasNoErrors();
+        Http::assertSent(fn (Request $r) => $r->method() === 'PATCH' && str_ends_with($r->url(), 'roles/r9') && $r['display_name'] === 'Exam cell team');
     }
 }
