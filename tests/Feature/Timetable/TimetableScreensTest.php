@@ -140,7 +140,7 @@ class TimetableScreensTest extends TestCase
         $day = [['entry_id' => 'en1', 'adjustment_id' => null, 'slot' => 'P1', 'starts_at' => '09:00', 'ends_at' => '10:00', 'class_id' => 'os1', 'course' => ['code' => '21CS51', 'title' => 'DBMS'], 'section' => 'BE-CSE 2026 A', 'teacher' => 'Dr. Kavya', 'room' => 'B-101', 'status' => 'scheduled', 'reason' => null],
             ['entry_id' => 'en2', 'adjustment_id' => 'ad1', 'slot' => 'P2', 'starts_at' => '10:15', 'ends_at' => '11:15', 'class_id' => 'os2', 'course' => ['code' => '21CS52', 'title' => 'AI'], 'section' => 'BE-CSE 2026 A', 'teacher' => 'Dr. Ravi', 'room' => null, 'status' => 'cancelled', 'reason' => 'Meeting']];
         Http::fake([
-            self::API.'batches*' => Http::response(['data' => [['id' => 'b1', 'name' => 'BE-CSE 2026', 'sections' => [['id' => 's1', 'name' => 'A']]]]]),
+            self::API.'timetable-view/targets' => Http::response(['data' => ['section' => [['id' => 's1', 'label' => 'BE-CSE 2026 · A', 'mine' => false]], 'teacher' => [], 'room' => [], 'limited_to_department' => false]]),
             self::API.'employees*' => Http::response(['data' => [['id' => 'e2', 'name' => 'Dr. Ravi', 'employee_code' => 'E2', 'department' => null]], 'meta' => ['total' => 1]]),
             self::API.'timetable-view/week*' => Http::response(['data' => ['term' => ['id' => 't1', 'name' => 'Odd 2026'], 'entries' => [$this->entry()]]]),
             self::API.'timetable-view/day*' => Http::response(['data' => ['date' => '2026-11-02', 'periods' => $day]]),
@@ -165,6 +165,23 @@ class TimetableScreensTest extends TestCase
 
         Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), 'timetable-adjustments') && $r['entry_id'] === 'en1' && $r['type'] === 'substituted' && $r['date'] === '2026-11-02' && $r['substitute_employee_id'] === 'e2');
         Http::assertSent(fn (Request $r) => $r->method() === 'DELETE' && str_ends_with($r->url(), 'timetable-adjustments/ad1'));
+    }
+
+    public function test_faculty_open_their_own_class_in_their_department_without_hr_rights(): void
+    {
+        $this->signIn(['permissions' => ['timetable.view'], 'roles' => ['faculty']]);
+        Http::preventStrayRequests();
+        Http::fake([
+            self::API.'timetable-view/targets' => Http::response(['data' => ['section' => [['id' => 's1', 'label' => 'BE-CSE 2026 · A', 'mine' => false], ['id' => 's2', 'label' => 'BE-CSE 2026 · B', 'mine' => true]], 'teacher' => [], 'room' => [], 'limited_to_department' => true]]),
+            self::API.'timetable-view/week*' => Http::response(['data' => ['term' => ['id' => 't1', 'name' => 'Odd 2026'], 'entries' => [$this->entry()]]]),
+            self::API.'timetable-view/day*' => Http::response(['data' => ['date' => '2026-11-02', 'periods' => []]]),
+        ]);
+
+        Livewire::test(Viewer::class)
+            ->assertSet('target', 's2')
+            ->assertSee('BE-CSE 2026 · B · my class')->assertSee('Showing your department')->assertSee('21CS51');
+
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'employees') || str_contains($r->url(), 'batches'));
     }
 
     public function test_my_timetable_for_a_student(): void

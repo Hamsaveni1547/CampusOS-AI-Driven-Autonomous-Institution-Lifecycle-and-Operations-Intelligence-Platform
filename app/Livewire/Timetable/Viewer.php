@@ -96,11 +96,14 @@ class Viewer extends Component
     public function render(): View
     {
         $lookups = app(Lookups::class);
-        $targets = match ($this->by) {
-            'teacher' => collect($lookups->teachers())->mapWithKeys(fn (array $t) => [$t['value'] => $t['label']])->all(),
-            'room' => collect($this->api()->endpoint('rooms')->page(['status' => 'active'], ['per_page' => 200])->items)->mapWithKeys(fn (array $r) => [$r['id'] => $r['code'].($r['name'] ? ' · '.$r['name'] : '')])->all(),
-            default => collect($this->api()->endpoint('batches')->all(['status' => 'active']))->flatMap(fn (array $b) => collect($b['sections'] ?? [])->mapWithKeys(fn (array $s) => [$s['id'] => $b['name'].' · '.$s['name']]))->all(),
-        };
+        // Sections, teachers and rooms this user may open (their department for HOD and faculty); own ones first.
+        $all = (array) $this->api()->get('timetable-view/targets', memoize: true)->data();
+        $list = collect($all[$this->by] ?? [])->sortByDesc('mine');
+        $targets = $list->mapWithKeys(fn (array $t) => [$t['id'] => $t['label'].($t['mine'] ? ' · '.($this->by === 'teacher' ? __('me') : __('my class')) : '')])->all();
+
+        if ($this->target === '' && ($mine = $list->firstWhere('mine', true)) !== null) {
+            $this->target = $mine['id'];
+        }
 
         $data = $this->target !== '' ? $this->api()->getMany([
             'week' => ['timetable-view/week', ['filter' => [$this->by => $this->target]]],
@@ -112,6 +115,7 @@ class Viewer extends Component
 
         return view('livewire.timetable.viewer', [
             'targets' => $targets,
+            'limited' => (bool) ($all['limited_to_department'] ?? false),
             'week' => isset($data['week']) ? (array) $data['week']->data() : null,
             'periods' => isset($data['day']) ? (array) $data['day']->data('periods', []) : [],
             'dayLabel' => Carbon::parse($this->day())->translatedFormat('l, d M Y'),

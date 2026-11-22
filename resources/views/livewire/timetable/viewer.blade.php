@@ -4,6 +4,7 @@
     <div class="mb-6 flex flex-wrap items-end gap-3">
         <x-ui.select wire:model.live="by" :options="['section' => __('Section'), 'teacher' => __('Teacher'), 'room' => __('Room')]" class="sm:w-36" :aria-label="__('View by')" />
         <x-ui.combobox wire:model.live="target" :options="$targets" class="sm:w-72" :aria-label="__('Choose')" />
+        @if ($limited)<span class="text-xs text-ink-muted">{{ __('Showing your department') }}</span>@endif
         <x-ui.date-picker wire:model.live="date" class="sm:w-44" :aria-label="__('Day')" />
     </div>
 
