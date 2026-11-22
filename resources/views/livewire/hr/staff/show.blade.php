@@ -43,7 +43,7 @@
                             <p class="text-xs text-ink-muted">{{ collect([$q['university'], $q['year_of_passing'], $q['grade']])->filter()->implode(' · ') }}</p>
                         </div>
                         @if ($q['certificate_file_id'])
-                            <x-ui.button size="sm" variant="ghost" icon="file-text" :href="route('files.download', $q['certificate_file_id'])">{{ __('Certificate') }}</x-ui.button>
+                            <x-ui.button size="sm" variant="ghost" icon="file-text" :href="route('files.download', $q['certificate_file_id'])" target="_blank" rel="noopener">{{ __('Certificate') }}</x-ui.button>
                         @endif
                         @if ($canManage)
                             <x-ui.button size="sm" variant="ghost" icon="pencil" wire:click="editQualification('{{ $q['id'] }}')" :aria-label="__('Edit')" />

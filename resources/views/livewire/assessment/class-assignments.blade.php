@@ -42,7 +42,7 @@
                     </div>
                     <div class="min-w-0 flex-1">
                         @if ($sub['text'])<p class="whitespace-pre-line text-ink">{{ $sub['text'] }}</p>@endif
-                        @if ($sub['file'])<a href="{{ route('files.download', $sub['file']['id']) }}" class="text-primary hover:underline">{{ $sub['file']['name'] }}</a>@endif
+                        @if ($sub['file'])<a href="{{ route('files.download', $sub['file']['id']) }}" target="_blank" rel="noopener" class="text-primary hover:underline">{{ $sub['file']['name'] }}</a>@endif
                         @if ($sub['feedback'])<p class="mt-1 text-xs text-ink-muted">{{ __('Feedback: :f', ['f' => $sub['feedback']]) }}</p>@endif
                     </div>
                     <div class="flex items-center gap-2">

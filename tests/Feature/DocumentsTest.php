@@ -26,7 +26,7 @@ class DocumentsTest extends TestCase
             self::API.'files/01ARZ3NDEKTSV4RRFFQ69G5FAV/download-url' => Http::response(['message' => 'Forbidden.'], 403),
         ]);
 
-        $this->get(route('files.download', '01M81S8AQMPS91JKBH35SQ0G2E'))->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertSee('%PDF-1.7 notes', false);
+        $this->get(route('files.download', '01M81S8AQMPS91JKBH35SQ0G2E'))->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertHeader('Content-Disposition', 'inline; filename="unit-3.pdf"')->assertSee('%PDF-1.7 notes', false);
         Http::assertSent(fn ($r) => $r->url() === $signed);
         $this->get(route('files.download', '01ARZ3NDEKTSV4RRFFQ69G5FAV'))->assertForbidden();
     }

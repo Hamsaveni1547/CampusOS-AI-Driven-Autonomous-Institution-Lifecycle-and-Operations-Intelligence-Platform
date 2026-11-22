@@ -8,7 +8,7 @@
                     <p class="font-medium text-ink">{{ $row['title'] }} <span class="text-xs font-normal text-ink-muted">{{ $row['course']['code'] }}</span></p>
                     <p class="text-xs text-ink-muted">{{ __('Due :d', ['d' => \App\Support\Format::dateTime($row['due_at'])]) }} · {{ __('out of :m', ['m' => $row['max_marks'] + 0]) }}@if ($row['allow_late']) · {{ __('late accepted') }}@endif</p>
                     @if ($row['instructions'])<p class="mt-1 whitespace-pre-line text-ink">{{ $row['instructions'] }}</p>@endif
-                    @if ($row['file'])<a href="{{ route('files.download', $row['file']['id']) }}" class="text-xs text-primary hover:underline">{{ $row['file']['name'] }}</a>@endif
+                    @if ($row['file'])<a href="{{ route('files.download', $row['file']['id']) }}" target="_blank" rel="noopener" class="text-xs text-primary hover:underline">{{ $row['file']['name'] }}</a>@endif
                     @if ($row['submission'])
                         <p class="mt-2 text-xs text-ink-muted">{{ __('Submitted :t', ['t' => \App\Support\Format::dateTime($row['submission']['submitted_at'])]) }}@if ($row['submission']['is_late']) · <span class="text-warning">{{ __('late') }}</span>@endif</p>
                         @if ($row['submission']['feedback'])<p class="text-xs text-ink">{{ __('Feedback: :f', ['f' => $row['submission']['feedback']]) }}</p>@endif

@@ -83,7 +83,7 @@
                     <div wire:key="sd-{{ $document['id'] }}" class="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3 last:border-0">
                         <div class="min-w-0 flex-1">
                             <p class="text-sm font-medium text-ink">{{ \App\Support\Format::label($document['document_type']) }}</p>
-                            <a href="{{ route('files.download', $document['file_id']) }}" class="text-xs text-primary-ink hover:underline">{{ $document['file_name'] }}</a>
+                            <a href="{{ route('files.download', $document['file_id']) }}" target="_blank" rel="noopener" class="text-xs text-primary-ink hover:underline">{{ $document['file_name'] }}</a>
                             @if ($document['remarks'])<p class="text-xs text-ink-muted">{{ $document['remarks'] }}</p>@endif
                         </div>
                         <x-ui.status-badge :status="$document['status']" size="sm" />

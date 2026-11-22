@@ -19,9 +19,17 @@ class FileDownloadController extends Controller
 
         abort_unless($response->successful(), $response->status() === 404 ? 404 : 403);
 
+        $type = $response->header('Content-Type') ?: 'application/octet-stream';
+        $disposition = $response->header('Content-Disposition') ?: 'attachment';
+
+        // PDFs, images and text open in the browser tab; other files (Word, Excel…) download.
+        if (preg_match('#^(application/pdf|image/(png|jpe?g|gif|webp)|text/plain)#i', $type) === 1) {
+            $disposition = preg_replace('/^attachment/i', 'inline', $disposition) ?? 'inline';
+        }
+
         return response($response->body(), 200, [
-            'Content-Type' => $response->header('Content-Type') ?: 'application/octet-stream',
-            'Content-Disposition' => $response->header('Content-Disposition') ?: 'attachment',
+            'Content-Type' => $type,
+            'Content-Disposition' => $disposition,
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }

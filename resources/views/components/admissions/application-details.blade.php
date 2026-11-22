@@ -51,7 +51,7 @@
                 <div class="min-w-0 flex-1">
                     <p class="text-sm font-medium text-ink">{{ \App\Support\Format::label($type) }}</p>
                     @if ($document)
-                        <a href="{{ route('files.download', $document['file_id']) }}" class="text-xs text-primary-ink hover:underline">{{ $document['file_name'] }}</a>
+                        <a href="{{ route('files.download', $document['file_id']) }}" target="_blank" rel="noopener" class="text-xs text-primary-ink hover:underline">{{ $document['file_name'] }}</a>
                         @if ($document['remarks'])<p class="text-xs text-danger">{{ $document['remarks'] }}</p>@endif
                     @else
                         <p class="text-xs text-ink-muted">{{ __('Not uploaded') }}</p>
