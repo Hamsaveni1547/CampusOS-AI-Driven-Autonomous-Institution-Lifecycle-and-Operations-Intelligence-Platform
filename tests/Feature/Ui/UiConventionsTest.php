@@ -64,6 +64,19 @@ class UiConventionsTest extends TestCase
         $this->assertSame([], $noKey, 'Give the first element in every loop a wire:key.');
     }
 
+    /**
+     * In an Alpine method run from an event, `$el` is the element that fired it, not the component. Looking up
+     * children under `this.$el` broke "Choose a file" and the verification-code boxes.
+     */
+    public function test_alpine_components_find_children_from_their_root_not_the_event_element(): void
+    {
+        $offenders = collect(File::allFiles(resource_path('js')))
+            ->filter(fn ($file) => preg_match('/this\.\$el\.querySelector/', $file->getContents()) === 1)
+            ->map(fn ($file) => $file->getFilename())->values()->all();
+
+        $this->assertSame([], $offenders, 'Save the component element in init() and query from it.');
+    }
+
     public function test_every_status_used_by_status_badges_has_a_colour(): void
     {
         $tones = (array) config('ui.status_tones');

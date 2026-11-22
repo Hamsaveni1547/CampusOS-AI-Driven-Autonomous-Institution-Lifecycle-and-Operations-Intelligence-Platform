@@ -19,7 +19,7 @@
                     <x-ui.card :title="$current['label']">
                         <fieldset @disabled(! $canManage) class="space-y-5">
                             @foreach ($current['settings'] as $setting)
-                                @php($hint = $setting['secret'] ? __('Stored securely. Leave empty to keep the current value.') : ($setting['default'] !== null && $setting['default'] !== '' ? __('Default: :value', ['value' => is_bool($setting['default']) ? ($setting['default'] ? __('On') : __('Off')) : (is_array($setting['default']) ? implode(', ', $setting['default']) : $setting['default'])]) : null))
+                                @php($hint = $setting['secret'] ? __('Stored securely. Leave empty to keep the current value.') : ($setting['default'] !== null && $setting['default'] !== '' ? __('Default: :value', ['value' => is_bool($setting['default']) ? ($setting['default'] ? __('On') : __('Off')) : (is_array($setting['default']) ? (array_is_list($setting['default']) && ! is_array($setting['default'][0] ?? null) ? implode(', ', $setting['default']) : trans_choice(':n row|:n rows', count($setting['default']), ['n' => count($setting['default'])])) : $setting['default'])]) : null))
                                 <div wire:key="s-{{ $group }}-{{ $setting['key'] }}">
                                     @switch($setting['type'])
                                         @case('bool')

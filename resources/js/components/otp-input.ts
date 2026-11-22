@@ -9,9 +9,16 @@ export function registerOtpInput(Alpine: AlpineStatic): void {
     Alpine.data('otpInput', (options: { length: number }) => ({
         length: options.length,
         digits: Array.from({ length: options.length }, () => '') as string[],
+        /** The component's own element: in event handlers `$el` is the element that fired the event. */
+        root: null as HTMLElement | null,
+
+        init(): void {
+            this.root = this.$el;
+        },
+
 
         boxes(): HTMLInputElement[] {
-            return Array.from(this.$el.querySelectorAll<HTMLInputElement>('[data-otp-box]'));
+            return Array.from((this.root ?? this.$el).querySelectorAll<HTMLInputElement>('[data-otp-box]'));
         },
 
         input(index: number, event: Event): void {

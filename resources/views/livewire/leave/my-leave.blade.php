@@ -38,8 +38,8 @@
     <x-ui.modal name="apply-leave" :title="__('Apply for leave')">
         <form wire:submit="apply" id="apply-leave-form" class="grid gap-4 sm:grid-cols-2">
             <x-ui.select :label="__('Leave type')" wire:model.live="form.leave_type_id" :options="$types" :placeholder="__('Choose…')" required class="sm:col-span-2" />
-            <x-ui.input type="date" :label="__('From')" wire:model.live="form.from_date" required />
-            <x-ui.input type="date" :label="__('To')" wire:model.live="form.to_date" required />
+            <x-ui.input type="date" :label="__('From')" wire:model.live="form.from_date" :min="now()->toDateString()" required />
+            <x-ui.input type="date" :label="__('To')" wire:model.live="form.to_date" :min="$form['from_date'] ?: now()->toDateString()" required />
             @if (in_array($form['leave_type_id'], $halfDayTypes, true) && $form['from_date'] === $form['to_date'])
                 <x-ui.switch wire:model="form.half_day" :label="__('Half day')" class="sm:col-span-2" />
             @endif

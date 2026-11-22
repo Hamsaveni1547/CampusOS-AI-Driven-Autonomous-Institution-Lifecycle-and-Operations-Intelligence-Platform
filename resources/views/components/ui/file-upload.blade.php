@@ -8,10 +8,13 @@
     $key = \App\Support\FieldName::key($attributes, $name);
     $id = \App\Support\FieldName::id($attributes, $key);
     $error ??= $key !== null ? $errors->first($key) : null;
+    // Never promise more than the server accepts.
+    $maxKb = \App\Support\UploadLimit::kb($maxKb ? (int) $maxKb : null);
+    $limitText = __('Up to :size', ['size' => \App\Support\UploadLimit::label($maxKb)]).($accept ? ' · '.str_replace(['image/*', ','], [__('images'), ', '], $accept) : '');
 @endphp
 <x-ui.field :label="$label" :for="$id" :error="$error" class="{{ $attributes->get('class') }}">
     <div
-        x-data="fileUpload({ maxKb: {{ $maxKb ? (int) $maxKb : 'null' }}, accept: @js($accept) })"
+        x-data="fileUpload({ maxKb: {{ (int) $maxKb }}, accept: @js($accept) })"
         x-on:livewire-upload-start="start()"
         x-on:livewire-upload-finish="finish()"
         x-on:livewire-upload-error="fail()"
@@ -32,7 +35,7 @@
                 <button type="button" x-on:click="browse()" class="font-medium text-primary hover:underline">{{ __('Choose a file') }}</button>
                 {{ __('or drag it here') }}
             </p>
-            <p class="text-xs text-ink-muted" x-show="! fileName">{{ $hint }}</p>
+            <p class="text-xs text-ink-muted" x-show="! fileName">{{ $hint ? $hint.' · ' : '' }}{{ $limitText }}</p>
             <p class="text-xs font-medium text-ink" x-show="fileName" x-text="fileName" x-cloak></p>
         </div>
 

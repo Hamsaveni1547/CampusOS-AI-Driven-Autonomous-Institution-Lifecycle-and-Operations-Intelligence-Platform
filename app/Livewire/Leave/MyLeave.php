@@ -29,7 +29,7 @@ class MyLeave extends Component
 
     public function apply(): void
     {
-        $this->validate(['form.leave_type_id' => 'required|string', 'form.from_date' => 'required|date', 'form.to_date' => 'required|date|after_or_equal:form.from_date', 'form.reason' => 'required|string|max:1000']);
+        $this->validate(['form.leave_type_id' => 'required|string', 'form.from_date' => 'required|date|after_or_equal:today', 'form.to_date' => 'required|date|after_or_equal:form.from_date', 'form.reason' => 'required|string|max:1000']);
 
         $this->callApi(fn () => $this->api()->post('me/leave-applications', [...$this->form, 'half_day' => (bool) $this->form['half_day']]),
             fieldMap: ['leave_type_id' => 'form.leave_type_id', 'from_date' => 'form.from_date', 'to_date' => 'form.to_date', 'reason' => 'form.reason'],

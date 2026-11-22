@@ -7,6 +7,13 @@ import type { AlpineStatic } from '../../../vendor/livewire/livewire/dist/livewi
 export function registerTabs(Alpine: AlpineStatic): void {
     Alpine.data('tabs', (options: { active: string; param: string | null }) => ({
         active: options.param ? new URLSearchParams(window.location.search).get(options.param) ?? options.active : options.active,
+        /** The component's own element: in event handlers `$el` is the element that fired the event. */
+        root: null as HTMLElement | null,
+
+        init(): void {
+            this.root = this.$el;
+        },
+
 
         select(name: string): void {
             this.active = name;
@@ -19,7 +26,7 @@ export function registerTabs(Alpine: AlpineStatic): void {
         },
 
         keydown(event: KeyboardEvent): void {
-            const tabs = Array.from(this.$el.querySelectorAll<HTMLElement>('[role="tab"]'));
+            const tabs = Array.from((this.root ?? this.$el).querySelectorAll<HTMLElement>('[role="tab"]'));
             const index = tabs.indexOf(document.activeElement as HTMLElement);
 
             if (index === -1 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {

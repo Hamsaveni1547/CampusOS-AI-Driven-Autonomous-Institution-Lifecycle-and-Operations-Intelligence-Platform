@@ -78,7 +78,7 @@ class AdminToolsTest extends TestCase
     public function test_table_settings_such_as_grade_bands_are_edited_as_rows(): void
     {
         $group = ['group' => 'exams', 'label' => 'Examinations', 'settings' => [
-            ['key' => 'grades', 'label' => 'Grade bands', 'type' => 'array', 'default' => [], 'secret' => false, 'value' => [
+            ['key' => 'grades', 'label' => 'Grade bands', 'type' => 'array', 'default' => [['grade' => 'O', 'min' => 90, 'points' => 10], ['grade' => 'P', 'min' => 40, 'points' => 4]], 'secret' => false, 'value' => [
                 ['grade' => 'O', 'min' => 90, 'points' => 10],
                 ['grade' => 'A', 'min' => 70, 'points' => 8],
             ]],
@@ -89,7 +89,7 @@ class AdminToolsTest extends TestCase
         ]);
 
         Livewire::test(Settings::class)
-            ->assertSee('Grade bands')
+            ->assertSee('Grade bands')->assertSee('Default: 2 rows')
             ->call('addRow', 'grades')
             ->set('values.grades.2', ['grade' => 'P', 'min' => '40', 'points' => '4'])
             ->call('removeRow', 'grades', 1)

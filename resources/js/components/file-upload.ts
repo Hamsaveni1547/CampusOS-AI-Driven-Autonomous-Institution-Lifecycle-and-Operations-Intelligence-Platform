@@ -11,9 +11,16 @@ export function registerFileUpload(Alpine: AlpineStatic): void {
         progress: 0,
         error: null as string | null,
         fileName: null as string | null,
+        /** The component's own element: in event handlers `$el` is the element that fired the event. */
+        root: null as HTMLElement | null,
+
+        init(): void {
+            this.root = this.$el;
+        },
+
 
         input(): HTMLInputElement | null {
-            return this.$el.querySelector<HTMLInputElement>('input[type="file"]');
+            return (this.root ?? this.$el).querySelector<HTMLInputElement>('input[type="file"]');
         },
 
         browse(): void {
@@ -41,7 +48,7 @@ export function registerFileUpload(Alpine: AlpineStatic): void {
             this.fileName = file?.name ?? null;
 
             if (file && options.maxKb !== null && file.size > options.maxKb * 1024) {
-                this.error = `The file is larger than ${Math.round(options.maxKb / 1024)} MB.`;
+                this.error = `This file is ${this.size(Math.ceil(file.size / 1024))}. The limit is ${this.size(options.maxKb)}.`;
             }
         },
 
@@ -61,7 +68,13 @@ export function registerFileUpload(Alpine: AlpineStatic): void {
 
         fail(): void {
             this.uploading = false;
-            this.error = 'The upload failed. Please try again.';
+            const size = options.maxKb !== null ? ` up to ${this.size(options.maxKb)}` : '';
+            const types = options.accept ? ` (${options.accept.replace(/,/g, ', ')})` : '';
+            this.error = `The file could not be uploaded. Files${size}${types} are accepted. Check the file and try again.`;
+        },
+
+        size(kb: number): string {
+            return kb >= 1024 ? `${Math.round((kb / 1024) * 10) / 10} MB` : `${kb} KB`;
         },
     }));
 }
