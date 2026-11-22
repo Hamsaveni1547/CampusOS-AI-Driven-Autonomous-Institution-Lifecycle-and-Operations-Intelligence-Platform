@@ -5,6 +5,7 @@
             <x-ui.status-badge :status="$course['status']" size="sm" />
         </x-slot:meta>
         <x-slot:actions>
+            <x-ui.button variant="secondary" icon="grid-3x3" :href="route('courses.co-po', $courseId)" wire:navigate>{{ __('CO–PO mapping') }}</x-ui.button>
             @if ($canManage)<x-ui.button icon="pencil" wire:click="editSyllabus">{{ __('Edit syllabus') }}</x-ui.button>@endif
         </x-slot:actions>
     </x-ui.page-header>

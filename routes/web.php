@@ -146,6 +146,7 @@ Route::middleware(['campus.auth'])->group(function (): void {
         Route::livewire('term-registrations', Academics\Registrations::class)->middleware('permission:academics.registrations.approve')->name('term-registrations.index');
         Route::middleware('permission:academics.catalogue.view')->group(function (): void {
             Route::livewire('courses', Academics\Courses\Index::class)->name('courses.index');
+            Route::livewire('courses/{course}/co-po', Academics\Courses\CoPoMatrix::class)->name('courses.co-po');
             Route::livewire('courses/{course}', Academics\Courses\Show::class)->name('courses.show');
             Route::livewire('curricula', Academics\Curricula\Index::class)->name('curricula.index');
             Route::livewire('curricula/{curriculum}', Academics\Curricula\Show::class)->name('curricula.show');

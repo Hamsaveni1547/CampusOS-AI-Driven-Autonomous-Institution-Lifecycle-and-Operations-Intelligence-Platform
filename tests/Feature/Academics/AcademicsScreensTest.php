@@ -3,6 +3,7 @@
 namespace Tests\Feature\Academics;
 
 use App\Livewire\Academics\ClassShow;
+use App\Livewire\Academics\Courses\CoPoMatrix;
 use App\Livewire\Academics\Courses\Index as Courses;
 use App\Livewire\Academics\Courses\Show as CourseShow;
 use App\Livewire\Academics\Curricula\Show as CurriculumShow;
@@ -261,5 +262,28 @@ class AcademicsScreensTest extends TestCase
         $this->fakeShell();
 
         $this->signIn(['permissions' => ['identity.users.view'], 'roles' => ['applicant']])->get(route('courses.index'))->assertForbidden();
+    }
+
+    public function test_co_po_matrix_maps_outcomes_with_live_averages_and_saves(): void
+    {
+        $this->signIn(['permissions' => ['assessment.schemes.manage'], 'roles' => ['hod']]);
+        $po = fn (string $id, string $code, bool $specific = false) => ['id' => $id, 'code' => $code, 'title' => $code.' title', 'description' => null, 'is_specific' => $specific];
+        $matrix = ['course' => ['id' => 'c1', 'code' => '21CS51', 'title' => 'DBMS'], 'programmes' => [['id' => 'p1', 'name' => 'B.E. CSE', 'code' => 'BE-CSE']], 'programme' => ['id' => 'p1', 'name' => 'B.E. CSE'],
+            'cos' => [['id' => 'co1', 'code' => 'CO1', 'description' => 'Design ER models'], ['id' => 'co2', 'code' => 'CO2', 'description' => 'Normalise']],
+            'pos' => [$po('po1', 'PO1'), $po('po2', 'PO2'), $po('ps1', 'PSO1', true)], 'cells' => [['co' => 'co1', 'po' => 'po1', 'level' => 3]], 'averages' => []];
+        Http::fake([
+            self::API.'courses/c1/co-po*' => Http::response(['data' => $matrix]),
+            self::API.'programmes/p1/outcomes' => Http::response(['data' => []]),
+        ]);
+
+        Livewire::test(CoPoMatrix::class, ['course' => 'c1'])
+            ->assertSee('PO1')->assertSee('PSO1')->assertSet('levels.co1.po1', 3)->assertSet('levels.co2.po1', 0)
+            ->set('levels.co2.po1', '1')->assertSee('2') // (3 + 1) / 2
+            ->call('save')
+            ->set('psos.0.title', 'Build data-centric applications')->call('savePsos');
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'PUT' && str_ends_with($r->url(), 'courses/c1/co-po') && $r['programme_id'] === 'p1'
+            && collect($r['cells'])->contains(fn ($c) => $c === ['co' => 'co2', 'po' => 'po1', 'level' => 1]));
+        Http::assertSent(fn (Request $r) => $r->method() === 'PUT' && str_ends_with($r->url(), 'programmes/p1/outcomes') && end($r->data()['outcomes']) === ['code' => 'PSO1', 'title' => 'Build data-centric applications', 'is_specific' => true]);
     }
 }
