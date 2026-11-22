@@ -17,6 +17,7 @@ use App\Livewire\Admissions\Apply;
 use App\Livewire\Ai\Assistant;
 use App\Livewire\Ai\TextInsights;
 use App\Livewire\Ai\Usage;
+use App\Livewire\Announcements\Compose;
 use App\Livewire\Announcements\Feed;
 use App\Livewire\Announcements\Manage;
 use App\Livewire\Announcements\Show;
@@ -96,6 +97,8 @@ Route::middleware(['campus.auth'])->group(function (): void {
         Route::livewire('calendar', Calendar::class)->name('calendar.index');
         Route::livewire('announcements', Feed::class)->name('announcements.index');
         Route::livewire('announcements/manage', Manage::class)->middleware('permission:communication.announcements.publish,communication.announcements.publish_all')->name('announcements.manage');
+        Route::livewire('announcements/new', Compose::class)->middleware('permission:communication.announcements.publish,communication.announcements.publish_all')->name('announcements.create');
+        Route::livewire('announcements/{announcement}/edit', Compose::class)->middleware('permission:communication.announcements.publish,communication.announcements.publish_all')->name('announcements.edit');
         Route::livewire('announcements/{announcement}', Show::class)->name('announcements.show');
         Route::livewire('reports', Index::class)->name('reports.index');
         Route::livewire('reports/{key}', App\Livewire\Reports\Show::class)->name('reports.show');

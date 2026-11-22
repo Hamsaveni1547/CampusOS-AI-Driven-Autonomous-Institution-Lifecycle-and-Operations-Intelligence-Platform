@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Announcements;
 
+use App\Livewire\Announcements\Compose;
 use App\Livewire\Announcements\Feed;
 use App\Livewire\Announcements\Manage;
 use App\Livewire\Announcements\Show;
@@ -57,9 +58,10 @@ class AnnouncementAndReportScreensTest extends TestCase
                 : Http::response(['data' => [$this->announcement(['status' => 'draft', 'audience_type' => 'sections', 'audience' => 'BE CSE 2024 A', 'audience_ids' => ['sec1'], 'recipients_count' => 0, 'read_count' => 0, 'ack_count' => 0])], 'meta' => ['total' => 1]]),
         ]);
 
-        Livewire::test(Manage::class)
-            ->assertSee('BE CSE 2024 A')
-            ->call('open')
+        Livewire::test(Manage::class)->assertSee('BE CSE 2024 A')->assertSeeHtml(route('announcements.create'))->assertSeeHtml(route('announcements.edit', 'a1'))->call('publish', 'a1');
+
+        Livewire::test(Compose::class)
+            ->assertSee('Audience')->assertSee('Attachments')
             ->set('form.title', 'Internal test on Monday')
             ->set('form.body', 'Units 1 and 2.')
             ->set('form.audience_type', 'sections')
@@ -67,8 +69,7 @@ class AnnouncementAndReportScreensTest extends TestCase
             ->assertSee('A')
             ->set('form.audience_ids', ['sec1'])
             ->call('save')
-            ->assertHasNoErrors()
-            ->call('publish', 'a1');
+            ->assertHasNoErrors()->assertRedirect(route('announcements.manage'));
 
         Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), 'announcements') && $r['audience_ids'] === ['sec1'] && $r['requires_ack'] === false);
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'a1/publish'));

@@ -3,7 +3,7 @@
 namespace Tests\Feature\Ai;
 
 use App\Livewire\Ai\Usage;
-use App\Livewire\Announcements\Manage;
+use App\Livewire\Announcements\Compose;
 use App\Livewire\Feedback\MyComplaints;
 use App\Livewire\Feedback\SurveyResults;
 use Illuminate\Http\Client\Request;
@@ -33,7 +33,7 @@ class AiScreensTest extends TestCase
             self::API.'announcements*' => Http::response(['data' => [], 'meta' => ['total' => 0]]),
         ]);
 
-        Livewire::test(Manage::class)
+        Livewire::test(Compose::class)
             ->assertSee('Write with AI')
             ->set('aiIdea', 'Lab exams postponed to Monday due to power cut')
             ->call('aiDraft')
@@ -56,7 +56,7 @@ class AiScreensTest extends TestCase
             self::API.'announcements*' => Http::response(['data' => [], 'meta' => ['total' => 0]]),
         ]);
 
-        Livewire::test(Manage::class)->assertDontSee('Write with AI');
+        Livewire::test(Compose::class)->assertDontSee('Write with AI');
     }
 
     public function test_complaint_category_suggestion_and_survey_insights(): void
