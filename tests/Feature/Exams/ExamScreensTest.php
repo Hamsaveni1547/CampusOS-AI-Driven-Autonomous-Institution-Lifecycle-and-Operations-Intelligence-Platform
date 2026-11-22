@@ -143,7 +143,7 @@ class ExamScreensTest extends TestCase
             self::API.'me/exams' => Http::response(['data' => ['cycles' => [['id' => 'cy2', 'name' => 'Supplementary Dec 2026', 'status' => 'registration_open', 'registration_ends_on' => null, 'hall_ticket' => false, 'courses' => [], 'backlogs_open' => [['course_id' => 'c1', 'code' => '21CS51', 'title' => 'DBMS', 'grade' => 'AB']]]]]]),
             self::API.'me/exam-cycles/cy2/backlogs' => Http::response(['message' => 'ok']),
             self::API.'me/hall-ticket/cy1' => Http::response(['data' => ['cycle' => ['id' => 'cy1', 'name' => 'Nov 2026'], 'student' => ['name' => 'Asha', 'register_no' => 'R1', 'programme' => 'B.E. CSE', 'photo_id' => null], 'exams' => [['code' => '21CS51', 'title' => 'DBMS', 'exam' => ['date' => '2026-11-20', 'starts_at' => '10:00', 'ends_at' => '13:00']]]]]),
-            self::API.'me/results' => Http::response(['data' => ['cgpa' => 8.0, 'backlogs' => 0, 'results' => [['cycle' => ['id' => 'cy1', 'name' => 'Nov 2026', 'published_at' => null], 'sgpa' => 8.0, 'cgpa' => 8.0, 'credits_earned' => 4.0, 'credits_registered' => 4.0, 'courses' => [['id' => 'rg1', 'code' => '21CS51', 'title' => 'DBMS', 'credits' => 4.0, 'internal' => 33.0, 'external' => 45.0, 'grade' => 'A', 'passed' => true, 'revaluation' => null, 'can_request_revaluation' => true]]]]]]),
+            self::API.'me/results' => Http::response(['data' => ['cgpa' => 8.0, 'backlogs' => 0, 'results' => [['cycle' => ['id' => 'cy0', 'name' => 'May 2026', 'published_at' => null], 'semester' => 4, 'sgpa' => 7.2, 'cgpa' => 7.2, 'credits_earned' => 3.0, 'credits_registered' => 3.0, 'courses' => [['id' => 'rg0', 'code' => '21CS42', 'title' => 'Operating systems', 'credits' => 3.0, 'internal' => 30.0, 'external' => 40.0, 'grade' => 'B', 'passed' => true, 'revaluation' => null, 'can_request_revaluation' => false]]], ['cycle' => ['id' => 'cy1', 'name' => 'Nov 2026', 'published_at' => null], 'semester' => 5, 'sgpa' => 8.0, 'cgpa' => 8.0, 'credits_earned' => 4.0, 'credits_registered' => 4.0, 'courses' => [['id' => 'rg1', 'code' => '21CS51', 'title' => 'DBMS', 'credits' => 4.0, 'internal' => 33.0, 'external' => 45.0, 'grade' => 'A', 'passed' => true, 'revaluation' => null, 'can_request_revaluation' => true]]]]]]),
             self::API.'me/revaluation-requests' => Http::response(['data' => ['id' => 'rv1']], 201),
         ]);
 
@@ -156,7 +156,9 @@ class ExamScreensTest extends TestCase
         Livewire::test(HallTicket::class, ['cycle' => 'cy1'])->assertSeeInOrder(['Asha', 'R1', '21CS51', '10:00']);
 
         Livewire::test(MyResults::class)
-            ->assertSeeInOrder(['8', 'DBMS', 'A'])
+            ->assertSet('semester', '')->assertSee('Semester 5')->assertSeeInOrder(['8', 'DBMS', 'A'])->assertDontSee('Operating systems')
+            ->set('semester', '4')->assertSee('Operating systems')->assertDontSee('DBMS')
+            ->set('semester', '5')
             ->call('openRevaluation', 'rg1', '21CS51')
             ->set('request.reason', 'Expected more')
             ->call('requestRevaluation')

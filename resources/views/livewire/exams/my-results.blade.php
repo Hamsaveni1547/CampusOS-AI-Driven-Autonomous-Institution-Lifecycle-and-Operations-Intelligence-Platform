@@ -1,10 +1,7 @@
-@php
-    $bySemester = collect($data['results'])->sortBy(fn ($r) => sprintf('%02d-%s', ($r['semester'] ?? null) ?? 99, $r['cycle']['published_at'] ?? ''))->values();
-@endphp
 <div>
-    <x-ui.page-header :title="__('My results')" :description="__('Grade cards for every semester, with SGPA and CGPA.')">
+    <x-ui.page-header :title="__('My results')" :description="__('Choose a semester to see its grade card, SGPA and CGPA.')">
         <x-slot:actions>
-            @if ($bySemester->isNotEmpty())
+            @if ($results !== [])
                 <x-ui.button variant="secondary" icon="printer" x-on:click="window.print()">{{ __('Print') }}</x-ui.button>
             @endif
         </x-slot:actions>
@@ -12,26 +9,30 @@
 
     <div class="mb-6 grid gap-4 sm:grid-cols-3">
         <x-ui.stat :label="__('CGPA')" :value="$data['cgpa'] ?? '—'" icon="award" />
-        <x-ui.stat :label="__('Semesters with results')" :value="$bySemester->pluck('semester')->filter()->unique()->count()" icon="layers" />
+        <x-ui.stat :label="__('Semesters with results')" :value="count($semesters)" icon="layers" />
         <x-ui.stat :label="__('Backlogs')" :value="$data['backlogs']" icon="triangle-alert" :tone="$data['backlogs'] > 0 ? 'danger' : 'success'" />
     </div>
 
-    @if ($bySemester->isEmpty())
-        <x-ui.empty-state icon="award" :title="__('No results yet')" />
+    @if ($semesters === [])
+        <x-ui.empty-state icon="award" :title="__('No results yet')" :description="__('Results appear here once the exam cell publishes them.')" />
     @else
-        <div x-data="{ open: {{ \Illuminate\Support\Js::from($bySemester->last()['cycle']['id']) }} }" class="space-y-4">
-            <div class="flex flex-wrap gap-2 print:hidden">
-                @foreach ($bySemester as $result)
-                    <button type="button" wire:key="tab-{{ $result['cycle']['id'] }}" x-on:click="open = {{ \Illuminate\Support\Js::from($result['cycle']['id']) }}"
-                        :class="open === {{ \Illuminate\Support\Js::from($result['cycle']['id']) }} ? 'border-primary bg-primary-soft text-primary-ink' : 'border-line text-ink-muted hover:border-primary/50'"
-                        class="rounded-full border px-3 py-1 text-sm">
-                        {{ ($result['semester'] ?? null) ? __('Semester :n', ['n' => ($result['semester'] ?? null)]) : ($result['term'] ?? '') }}@if (($result['cycle']['type'] ?? 'regular') === 'supplementary') · {{ __('Supplementary') }}@endif
-                    </button>
-                @endforeach
-            </div>
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-4 print:hidden">
+            <x-ui.select class="w-56" :label="__('Semester')" wire:model.live="semester" :options="$semesters" />
+            @if (count(array_filter($trend)) > 1)
+                <div class="flex items-end gap-2" aria-label="{{ __('SGPA by semester') }}">
+                    @foreach ($trend as $k => $sgpa)
+                        <button type="button" wire:key="tr-{{ $k }}" wire:click="$set('semester', '{{ $k }}')" class="flex flex-col items-center gap-1 text-[10px] text-ink-muted" title="{{ $semesters[$k] }}: {{ $sgpa ?? '—' }}">
+                            <span @class(['w-6 rounded-t', 'bg-primary' => (string) $k === $selected, 'bg-primary/30' => (string) $k !== $selected]) style="height: {{ max(4, (float) $sgpa * 4) }}px"></span>
+                            {{ is_numeric($k) ? 'S'.$k : \Illuminate\Support\Str::limit($k, 4, '') }}
+                        </button>
+                    @endforeach
+                </div>
+            @endif
+        </div>
 
-            @foreach ($bySemester as $result)
-                <section wire:key="sem-{{ $result['cycle']['id'] }}" x-show="open === {{ \Illuminate\Support\Js::from($result['cycle']['id']) }}" class="print:!block">
+        <div class="space-y-4">
+            @foreach ($results as $result)
+                <section wire:key="sem-{{ $result['cycle']['id'] }}">
                     <x-ui.card :padding="false">
                         <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line px-5 py-4">
                             <div>
