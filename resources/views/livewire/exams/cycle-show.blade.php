@@ -56,7 +56,7 @@
 
     @if ($tab === 'timetable')
         @if ($editableTimetable)
-            <div class="mb-4 flex justify-end"><x-ui.button icon="plus" wire:click="openSchedule">{{ __('Add exam') }}</x-ui.button></div>
+            <div class="mb-4 flex justify-end gap-2"><x-ui.button variant="secondary" icon="wand-sparkles" :href="route('exam-cycles.timetable', $cycle['id'])" wire:navigate>{{ __('Generate timetable') }}</x-ui.button><x-ui.button icon="plus" wire:click="openSchedule">{{ __('Add exam') }}</x-ui.button></div>
         @endif
         <x-ui.table :empty="$cycle['schedules'] === []">
             <x-slot:head>

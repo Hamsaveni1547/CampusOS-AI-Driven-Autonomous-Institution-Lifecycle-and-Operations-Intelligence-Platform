@@ -9,6 +9,7 @@ use App\Livewire\Exams\MarksEntry;
 use App\Livewire\Exams\MyExams;
 use App\Livewire\Exams\MyResults;
 use App\Livewire\Exams\Revaluations;
+use App\Livewire\Exams\TimetableGenerator;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ViewErrorBag;
@@ -164,5 +165,29 @@ class ExamScreensTest extends TestCase
             ->call('requestRevaluation')
             ->assertHasNoErrors();
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'me/revaluation-requests') && $r['registration_id'] === 'rg1');
+    }
+
+    public function test_timetable_is_generated_moved_with_a_clash_check_and_approved(): void
+    {
+        $this->signIn(['permissions' => ['exams.cycles.manage'], 'roles' => ['examiner']]);
+        $row = fn (string $id, string $code, string $date, int $session, ?array $conflicts = null) => ['course' => ['id' => $id, 'code' => $code, 'title' => $code.' title'], 'students' => 60, 'date' => $date, 'session' => $session, 'conflicts' => $conflicts];
+        $days = ['2026-12-07', '2026-12-08', '2026-12-09'];
+        Http::fake([
+            self::API.'exam-cycles/cy1/timetable/generate' => Http::response(['data' => ['days' => $days, 'sessions' => [], 'rows' => [$row('c1', '21CS51', '2026-12-07', 0), $row('c2', '21CS52', '2026-12-09', 0)], 'unplaced' => [], 'clashes' => 0]]),
+            self::API.'exam-cycles/cy1/timetable/check' => Http::response(['data' => ['sessions' => [], 'rows' => [$row('c1', '21CS51', '2026-12-07', 0, ['same_session' => 0, 'too_close' => 60]), $row('c2', '21CS52', '2026-12-08', 0, ['same_session' => 0, 'too_close' => 60])], 'unplaced' => [], 'clashes' => 2]]),
+            self::API.'exam-cycles/cy1/timetable/apply' => Http::response(['data' => ['saved' => 2]]),
+            self::API.'exam-cycles/cy1' => Http::response(['data' => $this->cycle('registration_closed')]),
+        ]);
+
+        Livewire::test(TimetableGenerator::class, ['cycle' => 'cy1'])
+            ->assertSee('No draft yet')
+            ->call('generate')
+            ->assertSee('21CS51')->assertSee('Wednesday, 09 Dec 2026')->assertSee('Approve and save')
+            ->call('move', 1, 'date', '2026-12-08')
+            ->assertSee('60 without a free day')
+            ->call('approve');
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'timetable/generate') && $r['gap_days'] === 1 && count($r['sessions']) === 2 && $r['sessions'][1]['starts_at'] === '14:00');
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'timetable/check') && $r['rows'][1] === ['course_id' => 'c2', 'date' => '2026-12-08', 'session' => 0]);
     }
 }

@@ -169,6 +169,7 @@ Route::middleware(['campus.auth'])->group(function (): void {
 
         // Examinations (cycle pages check access in the API)
         Route::livewire('exam-cycles', Exams\Cycles::class)->middleware('permission:exams.cycles.manage,exams.reports.view,exams.evaluation.enter,exams.results.process,exams.results.verify,exams.results.publish')->name('exam-cycles.index');
+        Route::livewire('exam-cycles/{cycle}/timetable', Exams\TimetableGenerator::class)->middleware('permission:exams.cycles.manage')->name('exam-cycles.timetable');
         Route::livewire('exam-cycles/{cycle}', Exams\CycleShow::class)->name('exam-cycles.show');
         Route::livewire('exam-marks/{schedule}', Exams\MarksEntry::class)->middleware('permission:exams.evaluation.enter')->name('exam-marks.edit');
         Route::livewire('revaluation', Exams\Revaluations::class)->middleware('permission:exams.revaluation.manage')->name('revaluations.index');
