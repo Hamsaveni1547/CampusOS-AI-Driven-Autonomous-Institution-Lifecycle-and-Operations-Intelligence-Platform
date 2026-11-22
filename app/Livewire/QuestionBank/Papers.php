@@ -37,9 +37,9 @@ class Papers extends Component
 
     public function openGenerate(string $blueprintId): void
     {
-        $this->generation = ['blueprint_id' => $blueprintId, 'sets' => 1, 'exam_schedule_id' => ''];
+        // Opens the inline panel under that pattern (clicking again closes it).
+        $this->generation = $this->generation['blueprint_id'] === $blueprintId ? ['blueprint_id' => '', 'sets' => 1, 'exam_schedule_id' => ''] : ['blueprint_id' => $blueprintId, 'sets' => 1, 'exam_schedule_id' => ''];
         $this->resetErrorBag();
-        $this->dispatch('open-dialog', 'generate');
     }
 
     public function generate(): void
@@ -47,7 +47,7 @@ class Papers extends Component
         $this->validate(['generation.sets' => 'required|integer|min:1|max:4']);
 
         $this->callApi(fn () => $this->api()->post('paper-blueprints/'.$this->generation['blueprint_id'].'/generate', ['sets' => (int) $this->generation['sets'], 'exam_schedule_id' => $this->generation['exam_schedule_id'] ?: null]), onSuccess: function ($response): void {
-            $this->dispatch('close-dialog', 'generate');
+            $this->generation = ['blueprint_id' => '', 'sets' => 1, 'exam_schedule_id' => ''];
             $this->toast('success', __(':n paper(s) generated', ['n' => count((array) $response->data())]));
         });
     }

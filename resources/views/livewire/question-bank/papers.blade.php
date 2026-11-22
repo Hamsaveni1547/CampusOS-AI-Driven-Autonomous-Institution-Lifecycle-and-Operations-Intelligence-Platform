@@ -19,6 +19,17 @@
                         <x-ui.button size="sm" variant="ghost" icon="pencil" :href="route('paper-patterns.edit', $bp['id'])"><span class="sr-only">{{ __('Edit') }}</span></x-ui.button>
                         <x-ui.button size="sm" variant="ghost" icon="trash-2" wire:click="deleteBlueprint('{{ $bp['id'] }}')" wire:confirm="{{ __('Delete this pattern?') }}"><span class="sr-only">{{ __('Delete') }}</span></x-ui.button>
                     @endif
+                    @if ($generation['blueprint_id'] === $bp['id'])
+                        <form wire:submit="generate" class="flex w-full flex-wrap items-end gap-3 rounded-lg bg-surface-muted p-3">
+                            <x-ui.select class="w-24" :label="__('Sets')" wire:model="generation.sets" :options="[1 => '1', 2 => '2', 3 => '3', 4 => '4']" required />
+                            <x-ui.select class="min-w-56 flex-1" :label="__('For exam')" wire:model="generation.exam_schedule_id" :options="$exams" :placeholder="__('Not linked yet')" optional :hint="__('A sealed paper opens only before its exam.')" />
+                            <span class="flex gap-2 pb-0.5">
+                                <x-ui.button type="button" variant="secondary" wire:click="openGenerate('{{ $bp['id'] }}')">{{ __('Cancel') }}</x-ui.button>
+                                <x-ui.button type="submit" icon="sparkles" loading="generate">{{ __('Generate from the bank') }}</x-ui.button>
+                            </span>
+                            @if ($formError)<x-ui.alert class="w-full" tone="danger">{{ $formError }}</x-ui.alert>@endif
+                        </form>
+                    @endif
                 </div>
             @empty
                 <p class="px-5 py-3 text-sm text-ink-muted">{{ __('No patterns yet. A pattern sets the sections, questions, marks and choices of a paper.') }}</p>
@@ -49,15 +60,4 @@
         <x-slot:footer><x-ui.pagination :page="$rows" /></x-slot:footer>
     </x-ui.table>
 
-    <x-ui.modal name="generate" :title="__('Generate papers')" size="sm">
-        <form wire:submit="generate" id="generate-form" class="space-y-4">
-            <x-ui.select :label="__('Sets')" wire:model="generation.sets" :options="[1 => '1', 2 => '2', 3 => '3', 4 => '4']" required />
-            <x-ui.select :label="__('For exam')" wire:model="generation.exam_schedule_id" :options="$exams" :placeholder="__('Not linked yet')" optional :hint="__('A sealed paper opens only before its exam.')" />
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
-        </form>
-        <x-slot:footer>
-            <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'generate')">{{ __('Cancel') }}</x-ui.button>
-            <x-ui.button type="submit" form="generate-form" loading="generate">{{ __('Generate') }}</x-ui.button>
-        </x-slot:footer>
-    </x-ui.modal>
 </div>
