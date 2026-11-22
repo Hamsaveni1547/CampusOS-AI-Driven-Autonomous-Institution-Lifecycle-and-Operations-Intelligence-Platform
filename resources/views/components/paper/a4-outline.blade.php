@@ -12,6 +12,7 @@
         return match ($section['rule']['type'] ?? 'all') {
             'any' => __('Answer any :n', ['n' => $section['rule']['count'] ?? 1]),
             'either_or' => __('Answer one from each OR pair'),
+            'either_set' => __('Answer either SET 1 or SET 2 completely'),
             default => __('Answer all'),
         };
     };
@@ -38,6 +39,10 @@
                 @foreach ($tree['sections'] ?? [] as $s => $section)
                     <tr wire:key="os-{{ $s }}"><td colspan="{{ 2 + count($columns) }}" class="pt-1.5 text-center font-bold">{{ $section['title'] }} <span class="font-normal italic">({{ $ruleText($section) }})</span></td></tr>
                     @foreach ($section['slots'] as $q => $slot)
+                        @if (($section['rule']['type'] ?? '') === 'either_set' && ($slot['set'] ?? null) !== null && ($section['slots'][$q - 1]['set'] ?? null) !== $slot['set'])
+                            @if ($q > 0)<tr wire:key="sor-{{ $s }}-{{ $q }}"><td colspan="{{ 2 + count($columns) }}" class="text-center font-bold">OR</td></tr>@endif
+                            <tr wire:key="set-{{ $s }}-{{ $q }}"><td colspan="{{ 2 + count($columns) }}" class="pt-1 font-bold underline">SET {{ $slot['set'] }}</td></tr>
+                        @endif
                         @if ($q > 0 && $slot['group'] !== null && ($section['slots'][$q - 1]['group'] ?? null) === $slot['group'])
                             <tr wire:key="oor-{{ $s }}-{{ $q }}"><td colspan="{{ 2 + count($columns) }}" class="text-center font-bold">OR</td></tr>
                         @endif

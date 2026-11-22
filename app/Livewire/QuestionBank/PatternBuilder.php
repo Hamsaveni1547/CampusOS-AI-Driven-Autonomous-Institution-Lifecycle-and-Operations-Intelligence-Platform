@@ -96,6 +96,21 @@ class PatternBuilder extends Component
     /**
      * Two questions of equal marks that students choose between (Q OR Q).
      */
+    /**
+     * "Answer one complete set": two sets of the same questions and marks (2 or 3 each).
+     */
+    public function addSets(int $s, int $perSet = 2): void
+    {
+        $this->p['sections'][$s]['rule_type'] = 'either_set';
+        $this->p['sections'][$s]['slots'] = [];
+
+        foreach ([1, 2] as $set) {
+            foreach (range(1, max(2, min(3, $perSet))) as $i) {
+                $this->p['sections'][$s]['slots'][] = [...$this->blankSlot(), 'marks' => 10, 'set' => (string) $set];
+            }
+        }
+    }
+
     public function addPair(int $s): void
     {
         $groups = collect($this->p['sections'][$s]['slots'])->pluck('group')->filter()->unique();
@@ -177,7 +192,7 @@ class PatternBuilder extends Component
                 'title' => $s['title'] ?? '', 'note' => (string) ($s['note'] ?? ''),
                 'rule_type' => $s['rule']['type'] ?? 'all', 'rule_count' => (int) ($s['rule']['count'] ?? 1),
                 'slots' => array_map(fn (array $q) => [
-                    'marks' => (float) ($q['marks'] ?? 0), 'group' => (string) ($q['group'] ?? ''), 'optional' => (bool) ($q['optional'] ?? false),
+                    'marks' => (float) ($q['marks'] ?? 0), 'group' => (string) ($q['group'] ?? ''), 'set' => (string) ($q['set'] ?? ''), 'optional' => (bool) ($q['optional'] ?? false),
                     ...$leaf((array) ($q['constraints'] ?? [])),
                     'parts' => array_map(fn (array $part) => ['marks' => (float) ($part['marks'] ?? 0), ...$leaf((array) ($part['constraints'] ?? []))], (array) ($q['parts'] ?? [])),
                 ], (array) ($s['slots'] ?? [])),
@@ -205,7 +220,7 @@ class PatternBuilder extends Component
                 'title' => $s['title'], 'note' => $s['note'] ?: null,
                 'rule' => $s['rule_type'] === 'any' ? ['type' => 'any', 'count' => (int) $s['rule_count']] : ['type' => $s['rule_type']],
                 'slots' => array_map(fn (array $q) => [
-                    'marks' => $q['parts'] === [] ? (float) $q['marks'] : null, 'group' => $q['group'] ?: null, 'optional' => (bool) $q['optional'],
+                    'marks' => $q['parts'] === [] ? (float) $q['marks'] : null, 'group' => $q['group'] ?: null, 'set' => $s['rule_type'] === 'either_set' && $q['set'] !== '' ? (int) $q['set'] : null, 'optional' => (bool) $q['optional'],
                     'constraints' => $constraints($q),
                     'parts' => array_map(fn (array $part) => ['marks' => (float) $part['marks'], 'constraints' => $constraints($part)], $q['parts']),
                 ], $s['slots']),
@@ -218,7 +233,7 @@ class PatternBuilder extends Component
      */
     private function blankSlot(): array
     {
-        return ['marks' => 2, 'group' => '', 'optional' => false, 'unit' => '', 'co' => '', 'bloom' => '', 'difficulty' => '', 'type' => '', 'parts' => []];
+        return ['marks' => 2, 'group' => '', 'set' => '', 'optional' => false, 'unit' => '', 'co' => '', 'bloom' => '', 'difficulty' => '', 'type' => '', 'parts' => []];
     }
 
     /**

@@ -57,6 +57,9 @@
                         @if ($row['or_before'])
                             <tr wire:key="or-{{ $si }}-{{ $ri }}"><td colspan="{{ $span }}" class="py-0.5 text-center font-bold tracking-[0.3em]">OR</td></tr>
                         @endif
+                        @if ($row['set_before'] ?? null)
+                            <tr wire:key="set-{{ $si }}-{{ $ri }}"><td colspan="{{ $span }}" class="pt-2 font-bold underline">{{ $row['set_before'] }}</td></tr>
+                        @endif
                         <tr wire:key="row-{{ $si }}-{{ $ri }}" class="align-top">
                             <td class="px-1 py-1 font-bold">{{ $row['number'] }}</td>
                             <td class="w-4 py-1">{{ $row['part'] ? $row['part'].')' : '' }}</td>

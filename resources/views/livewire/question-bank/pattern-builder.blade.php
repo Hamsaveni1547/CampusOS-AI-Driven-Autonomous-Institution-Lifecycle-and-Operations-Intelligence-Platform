@@ -1,6 +1,6 @@
 @php
     $kinds = ['ia_test' => __('Internal assessment test'), 'assignment_test' => __('Assignment test'), 'semester_end' => __('Semester end examination'), 'supplementary' => __('Supplementary examination')];
-    $ruleTypes = ['all' => __('Answer all'), 'any' => __('Answer any N'), 'either_or' => __('Either / or pairs')];
+    $ruleTypes = ['all' => __('Answer all'), 'any' => __('Answer any N'), 'either_or' => __('Either / or pairs'), 'either_set' => __('Answer one complete set')];
     $tree = $check['structure'] ?? ['sections' => []];
     $marksOk = abs(($check['answerable_marks'] ?? 0) - (float) $p['max_marks']) < 0.001 && (float) $p['max_marks'] > 0;
     $fmt = fn ($n) => rtrim(rtrim(number_format((float) $n, 2, '.', ''), '0'), '.');
@@ -87,6 +87,13 @@
                                     </span>
                                 </div>
                                 <div class="mt-2 flex flex-wrap items-center gap-4 pl-[3.5rem] text-xs text-ink-muted">
+                                    @if ($section['rule_type'] === 'either_set')
+                                        <label class="flex items-center gap-1.5">{{ __('Set') }}
+                                            <select wire:model.live="p.sections.{{ $s }}.slots.{{ $q }}.set" class="h-7 rounded border border-line bg-surface px-1.5 text-xs text-ink" aria-label="{{ __('Set of Q:n', ['n' => $number]) }}">
+                                                <option value="">{{ __('Choose') }}</option><option value="1">{{ __('Set 1') }}</option><option value="2">{{ __('Set 2') }}</option>
+                                            </select>
+                                        </label>
+                                    @endif
                                     @if ($section['rule_type'] === 'either_or')
                                         <label class="flex items-center gap-1.5">{{ __('OR pair') }} <input type="text" wire:model.live.debounce.400ms="p.sections.{{ $s }}.slots.{{ $q }}.group" class="h-7 w-14 rounded border border-line bg-surface px-2 text-xs text-ink" aria-label="{{ __('OR pair of Q:n', ['n' => $number]) }}"></label>
                                     @endif
@@ -113,6 +120,8 @@
                     <div class="flex flex-wrap gap-2 border-t border-line px-5 py-3">
                         <x-ui.button size="sm" variant="secondary" icon="plus" wire:click="addSlot({{ $s }})">{{ __('Add question') }}</x-ui.button>
                         <x-ui.button size="sm" variant="secondary" icon="split" wire:click="addPair({{ $s }})">{{ __('Add OR pair') }}</x-ui.button>
+                        <x-ui.button size="sm" variant="secondary" icon="layers" wire:click="addSets({{ $s }}, 2)" wire:confirm="{{ __('Replace this section with two sets of 2 questions?') }}">{{ __('Two sets of 2') }}</x-ui.button>
+                        <x-ui.button size="sm" variant="secondary" icon="layers" wire:click="addSets({{ $s }}, 3)" wire:confirm="{{ __('Replace this section with two sets of 3 questions?') }}">{{ __('Two sets of 3') }}</x-ui.button>
                         <span class="ml-auto self-center text-xs text-ink-muted">{{ __('Students answer :m marks here', ['m' => $fmt($check['section_marks'][$s] ?? 0)]) }}</span>
                     </div>
                 </x-ui.card>

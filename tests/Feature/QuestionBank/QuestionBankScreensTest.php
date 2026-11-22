@@ -185,6 +185,22 @@ class QuestionBankScreensTest extends TestCase
         };
     }
 
+    public function test_pattern_builder_makes_two_complete_sets(): void
+    {
+        Http::fake([
+            self::API.'paper-patterns/check' => $this->fakePatternCheck(),
+            self::API.'qbank/pattern-templates' => Http::response(['data' => []]),
+            self::API.'courses/c1/question-form' => Http::response(['data' => ['course' => ['id' => 'c1', 'code' => '21CS51', 'title' => 'DBMS'], 'units' => [], 'outcomes' => []]]),
+        ]);
+
+        Livewire::withQueryParams(['course' => 'c1'])->test(PatternBuilder::class)
+            ->call('addSets', 0, 3)
+            ->assertSet('p.sections.0.rule_type', 'either_set')->assertCount('p.sections.0.slots', 6)->assertSee('Set 1');
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'paper-patterns/check') && ($r['structure']['sections'][0]['rule']['type'] ?? null) === 'either_set'
+            && array_column($r['structure']['sections'][0]['slots'], 'set') === [1, 1, 1, 2, 2, 2]);
+    }
+
     public function test_pattern_builder_makes_mixed_marks_or_pairs_and_parts_with_a_live_check(): void
     {
         Http::fake([
