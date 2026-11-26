@@ -156,11 +156,35 @@ class Show extends Component
             return;
         }
 
-        try {
-            $this->checks[$type] = (array) $this->api()->post('ai/me/applications/'.$this->applicationId.'/documents/'.$document['id'].'/check')->data();
-        } catch (\Throwable) {
-            unset($this->checks[$type]);
+        $this->callApi(fn () => $this->api()->post('ai/me/applications/'.$this->applicationId.'/documents/'.$document['id'].'/check'), toastErrors: false, inline: false,
+            onSuccess: fn ($response) => $this->useCheck($type, (string) $document['id'], (array) $response->data()));
+    }
+
+    /**
+     * Polled every few seconds while an uploaded document is being checked.
+     */
+    public function pollChecks(): void
+    {
+        foreach ($this->checks as $type => $check) {
+            if (($check['status'] ?? null) === 'reading') {
+                $this->callApi(fn () => $this->api()->withoutCache(fn () => $this->api()->get('ai/me/applications/'.$this->applicationId.'/documents/'.$check['document_id'].'/check')), toastErrors: false, inline: false,
+                    onSuccess: fn ($response) => $this->useCheck((string) $type, (string) $check['document_id'], (array) $response->data()));
+            }
         }
+    }
+
+    /**
+     * Keep the verdict to show under the document: reading, the AI's verdict when done, nothing when the AI failed.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private function useCheck(string $type, string $documentId, array $state): void
+    {
+        match ($state['status']) {
+            'reading' => $this->checks[$type] = ['status' => 'reading', 'document_id' => $documentId],
+            'done' => $this->checks[$type] = [...(array) $state['result'], 'document_id' => $documentId],
+            default => $this->checks = array_diff_key($this->checks, [$type => true]),
+        };
     }
 
     public function submit(): void

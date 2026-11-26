@@ -170,17 +170,38 @@ class AdmissionsScreensTest extends TestCase
     {
         Http::fake([
             self::API.'ai/status' => Http::response(['data' => ['configured' => true, 'documents' => true]]),
-            self::API.'ai/applications/a1/documents/d1/read' => Http::response(['data' => ['document_type' => 'marks_card', 'kind' => 'marks_card', 'legible' => true, 'notes' => 'Clear scan.', 'mismatches' => 1, 'fields' => [
-                ['field' => 'name', 'label' => 'Name', 'typed' => 'Meera Nair', 'read' => 'NAIR MEERA', 'match' => true],
-                ['field' => 'percentage', 'label' => 'Percentage', 'typed' => '82.5', 'read' => '78.2', 'match' => false],
-            ]]]),
+            // The click starts a reading (202); the page polls until it is done.
+            self::API.'ai/applications/a1/documents/d1/read' => fn (Request $r) => $r->method() === 'POST'
+                ? Http::response(['data' => ['status' => 'reading', 'result' => null, 'message' => null, 'retry_after' => 0]], 202)
+                : Http::response(['data' => ['status' => 'done', 'message' => null, 'retry_after' => 0, 'result' => ['document_type' => 'marks_card', 'kind' => 'puc_marks_card', 'kind_label' => 'PUC / 12th marks card', 'confidence' => 0.9, 'status' => 'checked', 'message' => null, 'legible' => true, 'notes' => 'Clear scan.', 'mismatches' => 1, 'fields' => [
+                    ['field' => 'name', 'label' => 'Name', 'typed' => 'Meera Nair', 'read' => 'NAIR MEERA', 'match' => true],
+                    ['field' => 'percentage', 'label' => 'Percentage', 'typed' => '82.5', 'read' => '78.2', 'match' => false],
+                ]]]]),
             self::API.'applications/a1' => Http::response(['data' => $this->application('submitted')]),
         ]);
 
         Livewire::test(DeskShow::class, ['application' => 'a1'])
             ->assertSee('Read with AI')
             ->call('readDocument', 'd1')
-            ->assertSee('NAIR MEERA')->assertSee('78.2')->assertSee('1 mismatch')->assertSee('Differs')->assertSee('Clear scan.');
+            ->assertSee('Reading…')->assertSeeHtml('wire:poll.4s="pollAi"')
+            ->call('pollAi')
+            ->assertSee('NAIR MEERA')->assertSee('78.2')->assertSee('1 mismatch')->assertSee('Differs')->assertSee('Clear scan.')->assertSee('View AI reading')
+            ->assertDontSeeHtml('wire:poll.4s="pollAi"');
+    }
+
+    public function test_a_busy_ai_is_shown_once_on_its_document_and_not_in_the_review_forms(): void
+    {
+        Http::fake([
+            self::API.'ai/status' => Http::response(['data' => ['configured' => true, 'documents' => true]]),
+            self::API.'ai/applications/a1/documents/d1/read' => Http::response(['data' => ['status' => 'failed', 'result' => null, 'message' => 'AI is busy right now. You can try again in 45 s.', 'retry_after' => 45]]),
+            self::API.'applications/a1' => Http::response(['data' => $this->application('submitted')]),
+        ]);
+
+        Livewire::test(DeskShow::class, ['application' => 'a1'])
+            ->call('readDocument', 'd1')
+            ->assertSet('formError', null)
+            ->assertSeeHtml('You can try again in 45 s.')
+            ->assertDispatched('toast', type: 'warning', title: 'AI could not read this document');
     }
 
     public function test_corrections_and_rejections_need_remarks(): void
@@ -248,14 +269,18 @@ class AdmissionsScreensTest extends TestCase
         Http::fake([
             self::API.'ai/status' => Http::response(['data' => ['configured' => true, 'documents' => true]]),
             self::API.'files' => Http::response(['data' => ['id' => '01JBXFILE00000000000000002']], 201),
-            self::API.'ai/me/applications/a1/documents/d1/check' => Http::response(['data' => ['status' => 'wrong_document', 'kind' => 'aadhaar', 'mismatches' => 0, 'fields' => [],
-                'message' => 'This looks like the Aadhaar card, not the SSLC / 10th marks card. Please upload the SSLC / 10th marks card.']]),
+            self::API.'ai/me/applications/a1/documents/d1/check' => fn (Request $r) => $r->method() === 'POST'
+                ? Http::response(['data' => ['status' => 'reading', 'result' => null, 'message' => null, 'retry_after' => 0]], 202)
+                : Http::response(['data' => ['status' => 'done', 'message' => null, 'retry_after' => 0, 'result' => ['status' => 'wrong_document', 'kind' => 'aadhaar', 'mismatches' => 0, 'fields' => [],
+                    'message' => 'This looks like the Aadhaar card, not the SSLC / 10th marks card. Please upload the SSLC / 10th marks card.']]]),
             self::API.'me/applications/a1/documents' => Http::response(['data' => $this->application('draft')]),
             self::API.'me/applications/a1' => Http::response(['data' => $this->application('draft', ['documents' => []])]),
         ]);
 
         Livewire::test(MyApplication::class, ['application' => 'a1'])
             ->set('uploads.marks_card', UploadedFile::fake()->create('aadhaar.pdf', 100, 'application/pdf'))
+            ->assertSee('Checking your document…')
+            ->call('pollChecks')
             ->assertSee('This looks like the Aadhaar card, not the SSLC / 10th marks card.');
     }
 

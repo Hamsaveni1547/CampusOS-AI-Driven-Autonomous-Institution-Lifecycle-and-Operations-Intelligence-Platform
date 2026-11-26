@@ -1,5 +1,6 @@
 @php($status = $application['status'])
 <div>
+    @if (collect($checks)->contains('status', 'reading'))<div wire:poll.4s="pollChecks" class="hidden"></div>@endif
     <x-ui.page-header :title="$application['seat']['programme']['name'] ?? __('Application')" :description="$application['cycle']['name'].' · '.($quotas[$application['seat']['quota']] ?? $application['seat']['quota'])" :back="route('my-applications.index')" :back-label="__('My applications')">
         <x-slot:meta>
             <x-ui.status-badge :status="$status" :label="$application['status_label']" />
@@ -65,7 +66,9 @@
                                 @if ($document['remarks'])<p class="text-xs text-danger">{{ $document['remarks'] }}</p>@endif
                             @endif
                             @error('uploads.'.$type)<p class="text-xs text-danger">{{ $message }}</p>@enderror
-                            @if (($checks[$type]['status'] ?? null) === 'wrong_document' || ($checks[$type]['status'] ?? null) === 'unreadable')
+                            @if (($checks[$type]['status'] ?? null) === 'reading')
+                                <p class="mt-1 flex items-center gap-1 text-xs text-ink-muted" role="status"><x-ui.spinner class="size-3" />{{ __('Checking your document…') }}</p>
+                            @elseif (($checks[$type]['status'] ?? null) === 'wrong_document' || ($checks[$type]['status'] ?? null) === 'unreadable')
                                 <p class="mt-1 flex items-start gap-1 text-xs text-danger" role="alert"><x-ui.icon name="triangle-alert" class="mt-px size-3.5 shrink-0" />{{ $checks[$type]['message'] }}</p>
                             @elseif (($checks[$type]['status'] ?? null) === 'checked')
                                 <p class="mt-1 flex items-center gap-1 text-xs text-success"><x-ui.icon name="circle-check" class="size-3.5" />{{ $checks[$type]['mismatches'] > 0 ? __('Looks like the right document; :n detail(s) differ from your form. Please check them.', ['n' => $checks[$type]['mismatches']]) : __('Looks like the right document.') }}</p>

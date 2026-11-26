@@ -27,9 +27,11 @@ trait WithApiErrors
      * @param  Closure(): T  $call
      * @param  array<string, string>  $fieldMap  API field → Livewire property (e.g. ['email' => 'form.email'])
      * @param  Closure(T): mixed|null  $onSuccess
+     * @param  bool  $inline  false for side actions (AI, background work): the error is toasted only, so it does not
+     *                        reappear in every form and pop-up on the page
      * @return T|null
      */
-    protected function callApi(Closure $call, array $fieldMap = [], ?Closure $onSuccess = null, bool $toastErrors = true): mixed
+    protected function callApi(Closure $call, array $fieldMap = [], ?Closure $onSuccess = null, bool $toastErrors = true, bool $inline = true): mixed
     {
         $this->formError = null;
         $this->resetErrorBag();
@@ -47,10 +49,10 @@ trait WithApiErrors
 
             return null;
         } catch (ApiException $exception) {
-            $this->formError = $exception->getMessage();
+            $this->formError = $inline ? $exception->getMessage() : null;
             $this->handleApiError($exception);
 
-            if ($toastErrors) {
+            if ($toastErrors || ! $inline) {
                 $this->toast('error', $exception->getMessage(), $exception->status >= 500 && $exception->traceId ? __('Reference: :id', ['id' => $exception->traceId]) : null);
             }
 

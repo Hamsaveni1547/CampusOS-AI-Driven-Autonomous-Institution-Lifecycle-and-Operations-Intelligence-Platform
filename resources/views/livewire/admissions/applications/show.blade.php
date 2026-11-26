@@ -34,7 +34,8 @@
         <x-ui.alert class="mb-6" tone="success">{{ __('Admitted on :date. Fee ₹:amount, receipt :ref.', ['date' => \App\Support\Format::date($application['admitted_at']), 'amount' => \App\Support\Format::number($application['fee_amount']), 'ref' => $application['fee_reference']]) }}</x-ui.alert>
     @endif
 
-    <x-admissions.application-details :application="$application" :quotas="$quotas" :categories="$categories" :reviewable="$can['verify']" :ai-read="$aiRead" />
+    <x-admissions.application-details :application="$application" :quotas="$quotas" :categories="$categories" :reviewable="$can['verify']" :ai-read="$aiRead" :ai-states="$ai" />
+    @if (collect($ai)->contains('status', 'reading'))<div wire:poll.4s="pollAi" class="hidden"></div>@endif
 
     <x-ui.modal name="ai-document" :title="__('AI reading')" :description="__('What the document says compared with the form. Always look at the document before deciding.')" size="lg">
         @if ($aiCheck)

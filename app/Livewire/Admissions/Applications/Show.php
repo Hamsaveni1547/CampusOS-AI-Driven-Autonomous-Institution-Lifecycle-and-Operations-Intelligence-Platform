@@ -25,8 +25,14 @@ class Show extends Component
 
     public ?string $rejectDocumentId = null;
 
-    /** @var array<string, mixed>|null last AI reading of a document */
+    /** @var array<string, mixed>|null AI reading shown in the dialog */
     public ?array $aiCheck = null;
+
+    /** @var array<string, array<string, mixed>> document id => AI reading state (reading | done | failed) */
+    public array $ai = [];
+
+    /** Document whose reading the verifier asked to see when it is ready. */
+    public ?string $aiWanted = null;
 
     /** @var array<string, string> */
     public array $fee = ['amount' => '', 'reference' => ''];
@@ -58,16 +64,44 @@ class Show extends Component
      */
     public function readDocument(string $documentId): void
     {
-        $this->callApi(fn () => $this->api()->post('ai/'.$this->path('documents/'.$documentId.'/read')), onSuccess: function ($response): void {
-            $this->aiCheck = (array) $response->data();
+        $this->aiWanted = $documentId;
+        $this->callApi(fn () => $this->api()->post('ai/'.$this->path('documents/'.$documentId.'/read')), inline: false, onSuccess: fn ($response) => $this->useAiState($documentId, (array) $response->data()));
+    }
+
+    /**
+     * Polled every few seconds while a reading runs; stops by itself when none is running.
+     */
+    public function pollAi(): void
+    {
+        foreach ($this->ai as $documentId => $state) {
+            if (($state['status'] ?? null) === 'reading') {
+                $this->callApi(fn () => $this->api()->withoutCache(fn () => $this->api()->get('ai/'.$this->path('documents/'.$documentId.'/read'))), inline: false, onSuccess: fn ($response) => $this->useAiState((string) $documentId, (array) $response->data()));
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $state
+     */
+    private function useAiState(string $documentId, array $state): void
+    {
+        $this->ai[$documentId] = $state;
+
+        if ($state['status'] === 'done' && $this->aiWanted === $documentId) {
+            $this->aiCheck = (array) $state['result'];
+            $this->aiWanted = null;
             $this->dispatch('open-dialog', 'ai-document');
-        });
+        } elseif ($state['status'] === 'failed' && $this->aiWanted === $documentId) {
+            $this->aiWanted = null;
+            $this->toast('warning', __('AI could not read this document'), (string) $state['message']);
+        }
     }
 
     public function askRejectDocument(string $documentId): void
     {
         $this->rejectDocumentId = $documentId;
         $this->remarks = '';
+        $this->formError = null;
         $this->resetErrorBag();
         $this->dispatch('open-dialog', 'reject-document');
     }
@@ -84,6 +118,7 @@ class Show extends Component
     public function openDecision(string $action): void
     {
         $this->remarks = '';
+        $this->formError = null;
         $this->resetErrorBag();
         $this->dispatch('open-dialog', 'decision-'.$action);
     }
