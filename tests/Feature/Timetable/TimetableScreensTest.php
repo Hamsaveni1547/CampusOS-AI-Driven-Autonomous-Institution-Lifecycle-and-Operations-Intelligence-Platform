@@ -126,7 +126,7 @@ class TimetableScreensTest extends TestCase
             ->call('openCell', 1, 'p1')
             ->set('cell.offering_section_id', 'os1')->set('cell.room_id', 'r1')
             ->call('saveCell')
-            ->assertSet('formError', 'The teacher is already booked then for BE-CSE 2026 B.');
+            ->assertSet('formError', 'The teacher is already booked then for BE-CSE 2026 B.')->assertSet('formErrorFor', 'saveCell');
 
         $saved = true;
         $component->call('saveCell')->assertHasNoErrors()->assertSee('Dr. Kavya')->assertSee('1 / 4')->call('publish');

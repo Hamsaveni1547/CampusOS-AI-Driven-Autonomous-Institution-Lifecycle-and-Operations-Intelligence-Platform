@@ -105,7 +105,7 @@
                         <x-ui.input :label="__('Emergency contact')" wire:model="form.emergency_contact_name" optional />
                         <x-ui.input :label="__('Emergency phone')" wire:model="form.emergency_contact_phone" optional />
                     </div>
-                    @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+                    @if ($this->errorFrom('save'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
                 </form>
             @endif
             <x-slot:footer>
@@ -119,7 +119,7 @@
                 <x-ui.select :label="__('Status')" wire:model="statusForm.status" :options="$statuses" required />
                 <x-ui.date-picker :label="__('Effective from')" wire:model="statusForm.effective_on" optional />
                 <x-ui.input :label="__('Reason')" wire:model="statusForm.reason" optional />
-                @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+                @if ($this->errorFrom('saveStatus'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
             </form>
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'staff-status')">{{ __('Cancel') }}</x-ui.button>
@@ -137,7 +137,7 @@
                     <x-ui.input :label="__('Grade / class')" wire:model="qualificationForm.grade" optional />
                 </div>
                 <x-ui.file-upload :label="__('Certificate')" wire:model="certificate" accept=".pdf,.doc,.docx,image/*" :max-kb="10240" optional />
-                @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+                @if ($this->errorFrom('saveQualification'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
             </form>
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'qualification-form')">{{ __('Cancel') }}</x-ui.button>

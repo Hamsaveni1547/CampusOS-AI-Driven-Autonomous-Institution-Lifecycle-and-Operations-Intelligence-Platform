@@ -126,6 +126,15 @@ class UiConventionsTest extends TestCase
         }
     }
 
+    public function test_screens_with_several_forms_show_each_error_only_in_its_own_form(): void
+    {
+        $pageWide = collect($this->screens())
+            ->filter(fn (string $blade) => substr_count($blade, 'errorFrom(') + substr_count($blade, '@if ($formError)') > 1 && str_contains($blade, '@if ($formError)'))
+            ->keys()->all();
+
+        $this->assertSame([], $pageWide, 'Use @if ($this->errorFrom(\'action\')) instead of @if ($formError) on screens with more than one form.');
+    }
+
     /**
      * @return array<string, string> "folder/name" => blade source
      */

@@ -50,7 +50,7 @@
             <x-ui.input :label="__('Asset tag')" wire:model="form.asset" optional :hint="__('Printed on the equipment')" />
             <x-ui.select :label="__('Room')" wire:model="form.room_id" :options="$rooms" :placeholder="__('Choose…')" optional />
             <x-ui.select :label="__('Priority')" wire:model="form.priority" :options="$priorities" required />
-            @if ($formError)<x-ui.alert tone="danger" class="sm:col-span-2">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('raise'))<x-ui.alert tone="danger" class="sm:col-span-2">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'raise-request')">{{ __('Cancel') }}</x-ui.button>
@@ -68,7 +68,7 @@
             @else
                 <p class="text-sm text-ink-muted">{{ __('Close this request?') }}</p>
             @endif
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('saveUpdate'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'update-request')">{{ __('Cancel') }}</x-ui.button>

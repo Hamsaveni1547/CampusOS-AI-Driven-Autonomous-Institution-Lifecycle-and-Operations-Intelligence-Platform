@@ -29,7 +29,7 @@
                     <x-ui.combobox :label="__('Substitute teacher')" wire:model="change.substitute_employee_id" :options="$teachers" required :hint="__('Must be free in that period.')" />
                 @endif
                 <x-ui.input :label="__('Reason')" wire:model="change.reason" optional />
-                @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+                @if ($this->errorFrom('saveChange'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
             </form>
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'change-form')">{{ __('Close') }}</x-ui.button>
@@ -43,7 +43,7 @@
                 <x-ui.select :label="__('Course')" wire:model="extra.offering_section_id" :options="$extraClasses" :placeholder="__('Choose')" required />
                 <x-ui.combobox :label="__('Teacher')" wire:model="extra.employee_id" :options="$teachers" optional />
                 <x-ui.input :label="__('Reason')" wire:model="extra.reason" optional :hint="__('e.g. Make-up class')" />
-                @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+                @if ($this->errorFrom('saveExtra'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
             </form>
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'extra-form')">{{ __('Cancel') }}</x-ui.button>

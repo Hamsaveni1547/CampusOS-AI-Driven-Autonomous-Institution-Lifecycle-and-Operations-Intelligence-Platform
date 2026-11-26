@@ -22,6 +22,12 @@ trait WithApiErrors
     public ?string $formError = null;
 
     /**
+     * The action (component method) whose call set $formError, so a page with several forms shows it only in the
+     * form that failed: `@if ($this->errorFrom('saveTerm'))`.
+     */
+    public ?string $formErrorFor = null;
+
+    /**
      * @template T
      *
      * @param  Closure(): T  $call
@@ -34,6 +40,7 @@ trait WithApiErrors
     protected function callApi(Closure $call, array $fieldMap = [], ?Closure $onSuccess = null, bool $toastErrors = true, bool $inline = true): mixed
     {
         $this->formError = null;
+        $this->formErrorFor = null;
         $this->resetErrorBag();
 
         try {
@@ -50,6 +57,7 @@ trait WithApiErrors
             return null;
         } catch (ApiException $exception) {
             $this->formError = $inline ? $exception->getMessage() : null;
+            $this->formErrorFor = $inline ? $this->currentAction() : null;
             $this->handleApiError($exception);
 
             if ($toastErrors || ! $inline) {
@@ -64,6 +72,30 @@ trait WithApiErrors
         }
 
         return $result;
+    }
+
+    /**
+     * The form error, only when one of these actions raised it.
+     */
+    public function errorFrom(string ...$actions): ?string
+    {
+        return in_array($this->formErrorFor, $actions, true) ? $this->formError : null;
+    }
+
+    /**
+     * The outermost method of this component on the call stack: the Livewire action being run.
+     */
+    private function currentAction(): ?string
+    {
+        $action = null;
+
+        foreach (debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT) as $frame) {
+            if (($frame['object'] ?? null) === $this && ! str_contains($frame['function'], '{closure')) {
+                $action = $frame['function'];
+            }
+        }
+
+        return $action;
     }
 
     /**

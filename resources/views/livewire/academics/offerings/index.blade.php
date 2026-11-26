@@ -82,7 +82,7 @@
                     <x-ui.input :label="__('Capacity')" type="number" min="1" wire:model="offeringForm.capacity" optional :hint="__('For electives.')" />
                     <x-ui.checkbox wire:model="offeringForm.is_elective" :label="__('Elective')" class="self-end" />
                 </div>
-                @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+                @if ($this->errorFrom('saveOffering'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
             </form>
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'offering-form')">{{ __('Cancel') }}</x-ui.button>
@@ -95,7 +95,7 @@
                 <x-ui.select :label="__('Approved curriculum')" wire:model="generateForm.curriculum_id" :options="$curricula" :placeholder="__('Choose')" required />
                 <x-ui.input :label="__('Curriculum term')" type="number" min="1" wire:model="generateForm.term_number" required :hint="__('e.g. 5 for the fifth semester')" />
                 <x-ui.combobox :label="__('Sections')" wire:model="generateForm.section_ids" :options="$sections" multiple required />
-                @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+                @if ($this->errorFrom('generate'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
             </form>
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'generate-form')">{{ __('Cancel') }}</x-ui.button>
@@ -112,7 +112,7 @@
                     <x-ui.select :label="__('Part')" wire:model="allocation.component" :options="$components" required />
                     <x-ui.input :label="__('Hours / week')" type="number" min="1" max="30" wire:model="allocation.weekly_hours" required />
                 </div>
-                @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+                @if ($this->errorFrom('allocate'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
             </form>
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'allocate-form')">{{ __('Cancel') }}</x-ui.button>

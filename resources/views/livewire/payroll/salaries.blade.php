@@ -60,7 +60,7 @@
             <x-ui.input type="number" min="0" :label="__('Order on payslip')" wire:model="pay.position" />
             <x-ui.select :label="__('Status')" wire:model="pay.status" :options="['active' => __('Active'), 'inactive' => __('Inactive')]" />
             <x-ui.switch wire:model="pay.affected_by_lop" :label="__('Reduce for loss-of-pay days')" class="sm:col-span-2" />
-            @if ($formError)<x-ui.alert tone="danger" class="sm:col-span-2">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('saveComponent'))<x-ui.alert tone="danger" class="sm:col-span-2">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'component-form')">{{ __('Cancel') }}</x-ui.button>
@@ -78,7 +78,7 @@
                     @endif
                 </div>
             @endforeach
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('saveSalary'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'salary-form')">{{ __('Cancel') }}</x-ui.button>

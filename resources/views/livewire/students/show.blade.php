@@ -157,7 +157,7 @@
                     <x-ui.input :label="__('ID number')" wire:model="form.id_proof_number" optional :hint="__('Stored encrypted.')" />
                     <x-ui.textarea :label="__('Address')" wire:model="form.address" rows="2" optional class="sm:col-span-2" />
                     <x-ui.textarea :label="__('Permanent address')" wire:model="form.permanent_address" rows="2" optional class="sm:col-span-2" />
-                    @if ($formError)<x-ui.alert tone="danger" class="sm:col-span-2">{{ $formError }}</x-ui.alert>@endif
+                    @if ($this->errorFrom('save'))<x-ui.alert tone="danger" class="sm:col-span-2">{{ $formError }}</x-ui.alert>@endif
                 </form>
             @endif
             <x-slot:footer>
@@ -172,7 +172,7 @@
                 <x-ui.select :label="__('Section')" wire:model="placement.section_id" :options="$sections" :placeholder="__('None')" />
                 <x-ui.input :label="__('Roll number')" wire:model="placement.roll_no" optional />
                 <x-ui.input :label="__('Current term')" type="number" min="1" max="21" wire:model="placement.current_term_number" required />
-                @if ($formError)<x-ui.alert tone="danger" class="sm:col-span-2">{{ $formError }}</x-ui.alert>@endif
+                @if ($this->errorFrom('savePlacement'))<x-ui.alert tone="danger" class="sm:col-span-2">{{ $formError }}</x-ui.alert>@endif
             </form>
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'student-placement')">{{ __('Cancel') }}</x-ui.button>
@@ -198,7 +198,7 @@
                 @if (count($guardians) < 4)
                     <x-ui.button size="sm" variant="secondary" icon="plus" wire:click="addGuardian">{{ __('Add another') }}</x-ui.button>
                 @endif
-                @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+                @if ($this->errorFrom('saveGuardians'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
             </form>
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'student-guardians')">{{ __('Cancel') }}</x-ui.button>
@@ -224,7 +224,7 @@
                 <x-ui.select :label="__('New status')" wire:model="statusForm.status" :options="$nextStatuses" :placeholder="__('Choose')" required />
                 <x-ui.date-picker :label="__('Effective from')" wire:model="statusForm.effective_on" />
                 <x-ui.textarea :label="__('Reason')" wire:model="statusForm.reason" rows="2" optional />
-                @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+                @if ($this->errorFrom('saveStatus'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
             </form>
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'student-status')">{{ __('Cancel') }}</x-ui.button>

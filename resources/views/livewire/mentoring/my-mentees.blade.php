@@ -56,7 +56,7 @@
             @error('meeting.student_ids')<p class="text-sm text-danger">{{ $message }}</p>@enderror
             <x-ui.input type="datetime-local" :label="__('When')" wire:model="meeting.scheduled_at" required />
             <x-ui.input :label="__('Agenda')" wire:model="meeting.agenda" required />
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('schedule'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'schedule-meeting')">{{ __('Cancel') }}</x-ui.button>
@@ -77,7 +77,7 @@
             @else
                 <p class="text-sm text-ink-muted">{{ __('Cancel this meeting?') }}</p>
             @endif
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('saveRecord'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'record-meeting')">{{ __('Back') }}</x-ui.button>

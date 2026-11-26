@@ -114,7 +114,7 @@
                 <x-ui.date-picker :label="__('Starts')" wire:model="yearForm.starts_on" />
                 <x-ui.date-picker :label="__('Ends')" wire:model="yearForm.ends_on" />
             </div>
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('saveYear'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'year-form')">{{ __('Cancel') }}</x-ui.button>
@@ -130,7 +130,7 @@
                 <x-ui.date-picker :label="__('Starts')" wire:model="termForm.starts_on" />
                 <x-ui.date-picker :label="__('Ends')" wire:model="termForm.ends_on" />
             </div>
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('saveTerm'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'term-form')">{{ __('Cancel') }}</x-ui.button>
@@ -151,7 +151,7 @@
                 <x-ui.switch wire:model="eventForm.is_holiday" :label="__('Institution closed')" />
             @endif
             <x-ui.textarea :label="__('Description')" wire:model="eventForm.description" optional />
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('saveEvent'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             @if ($eventId)

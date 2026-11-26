@@ -200,7 +200,7 @@
             <x-ui.input :label="__('Name')" wire:model="group.name" required :hint="__('e.g. IA tests')" />
             <x-ui.input type="number" step="0.01" min="0" :label="__('Weight (marks)')" wire:model="group.weight" required />
             <x-ui.input type="number" min="1" :label="__('Count best')" wire:model="group.best_of" optional :hint="__('Leave empty to average all.')" />
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('saveGroup'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'group-form')">{{ __('Cancel') }}</x-ui.button>
@@ -222,7 +222,7 @@
                     @endforeach
                 </div>
             @endif
-            @if ($formError)<x-ui.alert tone="danger" class="sm:col-span-2">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('saveAssessment'))<x-ui.alert tone="danger" class="sm:col-span-2">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'assessment-form')">{{ __('Cancel') }}</x-ui.button>
@@ -246,7 +246,7 @@
                 <x-ui.input type="number" step="0.01" min="0" :label="__('Correct marks')" wire:model="correction.marks" required />
             @endif
             <x-ui.textarea :label="__('Reason')" wire:model="correction.reason" rows="2" required />
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('requestCorrection'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'mark-correction')">{{ __('Cancel') }}</x-ui.button>

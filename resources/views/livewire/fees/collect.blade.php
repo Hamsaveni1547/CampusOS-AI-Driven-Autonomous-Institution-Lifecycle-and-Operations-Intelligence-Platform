@@ -91,7 +91,7 @@
                                 <x-ui.input :label="__('Cheque / DD / transaction no.')" wire:model="payment.reference" required />
                             @endif
                             <x-ui.input type="date" :label="__('Paid on')" wire:model="payment.paid_on" required />
-                            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+                            @if ($this->errorFrom('collect'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
                             <x-ui.button type="submit" icon="receipt" class="w-full" loading="collect">{{ __('Issue receipt') }}</x-ui.button>
                         </form>
                     @endif
@@ -106,7 +106,7 @@
             <x-ui.select :label="__('Fee head')" wire:model="charge.fee_head_id" :options="$heads" :placeholder="__('Choose…')" required />
             <x-ui.input type="number" step="0.01" min="1" :label="__('Amount')" prefix="₹" wire:model="charge.amount" required />
             <x-ui.input type="date" :label="__('Due on')" wire:model="charge.due_on" required />
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('addCharge'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'add-charge')">{{ __('Cancel') }}</x-ui.button>
@@ -119,7 +119,7 @@
             <p class="text-sm text-ink-muted">{{ $concession['title'] }}</p>
             <x-ui.input type="number" step="0.01" min="1" :label="__('Amount')" prefix="₹" wire:model="concession.amount" required />
             <x-ui.textarea :label="__('Reason')" wire:model="concession.reason" rows="2" required :hint="__('e.g. merit scholarship, sibling concession')" />
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('requestConcession'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'concession')">{{ __('Cancel') }}</x-ui.button>
@@ -131,7 +131,7 @@
         <form wire:submit="confirmCancel" id="cancel-fee-form" class="space-y-4">
             <p class="text-sm text-ink-muted">{{ $cancel['label'] }}@if ($cancel['type'] === 'payment') — {{ __('the payment will be reversed; the receipt number is kept.') }}@endif</p>
             <x-ui.input :label="__('Reason')" wire:model="cancel.reason" required />
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('confirmCancel'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'cancel-fee')">{{ __('Back') }}</x-ui.button>

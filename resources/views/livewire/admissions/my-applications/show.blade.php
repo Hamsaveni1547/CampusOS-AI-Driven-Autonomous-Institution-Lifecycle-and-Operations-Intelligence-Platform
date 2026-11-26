@@ -89,7 +89,7 @@
                 @endforelse
             </x-ui.card>
 
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('save'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
 
             <div class="flex flex-wrap justify-end gap-2">
                 <x-ui.button type="submit" variant="secondary" loading="save">{{ __('Save draft') }}</x-ui.button>
@@ -122,7 +122,7 @@
             @endforeach
         </div>
         <x-ui.alert tone="info" class="mb-4">{{ __('Simulated gateway for the demo: no money moves. Choose the result you want to see. Success confirms your admission and gives you your register number.') }}</x-ui.alert>
-        @if ($formError)<x-ui.alert tone="danger" class="mb-4">{{ $formError }}</x-ui.alert>@endif
+        @if ($this->errorFrom('pay'))<x-ui.alert tone="danger" class="mb-4">{{ $formError }}</x-ui.alert>@endif
         <div class="grid grid-cols-2 gap-3">
             <x-ui.button variant="secondary" icon="x" wire:click="pay('failure')" loading="pay">{{ __('Simulate failure') }}</x-ui.button>
             <x-ui.button icon="check" wire:click="pay('success')" loading="pay">{{ __('Simulate success') }}</x-ui.button>

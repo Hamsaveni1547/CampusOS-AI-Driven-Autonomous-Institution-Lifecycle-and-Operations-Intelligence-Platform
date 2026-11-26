@@ -21,7 +21,7 @@
                 @endforeach
             </div>
             <x-ui.alert tone="info" class="mb-5">{{ __('This is a simulated gateway for the demo. No money moves and no card or bank details are asked for. Choose the result you want to see.') }}</x-ui.alert>
-            @if ($formError)<x-ui.alert tone="danger" class="mb-4">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('complete'))<x-ui.alert tone="danger" class="mb-4">{{ $formError }}</x-ui.alert>@endif
             <div class="grid grid-cols-2 gap-3">
                 <x-ui.button variant="secondary" icon="x" wire:click="complete('failure')" loading="complete">{{ __('Simulate failure') }}</x-ui.button>
                 <x-ui.button icon="check" wire:click="complete('success')" loading="complete">{{ __('Simulate success') }}</x-ui.button>
@@ -40,7 +40,7 @@
                 <x-ui.icon name="circle-x" class="mx-auto mb-2 size-12 text-danger" />
                 <p class="text-lg font-semibold text-ink">{{ __('Payment failed') }}</p>
                 <p class="mt-1 text-sm text-ink-muted">{{ $payment['failure_reason'] }} {{ __('No money was taken.') }}</p>
-                @if ($formError)<x-ui.alert tone="danger" class="mt-4">{{ $formError }}</x-ui.alert>@endif
+                @if ($this->errorFrom('retry'))<x-ui.alert tone="danger" class="mt-4">{{ $formError }}</x-ui.alert>@endif
                 <x-ui.button class="mt-4" icon="rotate-ccw" wire:click="retry" loading="retry">{{ __('Try again') }}</x-ui.button>
             </div>
         @endif

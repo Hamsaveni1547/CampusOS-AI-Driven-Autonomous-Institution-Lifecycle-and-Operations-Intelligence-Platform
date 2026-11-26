@@ -53,7 +53,7 @@
             <x-ui.input :label="__('Code')" wire:model="head.code" required placeholder="TUI" />
             <x-ui.input :label="__('Name')" wire:model="head.name" required :hint="__('e.g. Tuition fee')" />
             <x-ui.input :label="__('Description')" wire:model="head.description" optional />
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('saveHead'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'head-form')">{{ __('Cancel') }}</x-ui.button>
@@ -82,7 +82,7 @@
                 @endforeach
                 <x-ui.button size="sm" variant="secondary" icon="plus" wire:click="addItem">{{ __('Add amount') }}</x-ui.button>
             </div>
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('saveStructure'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'structure-form')">{{ __('Cancel') }}</x-ui.button>

@@ -22,7 +22,7 @@
             @endforeach
         </x-ui.alert>
     @endif
-    @if ($formError)<x-ui.alert class="mb-6" tone="danger">{{ $formError }}</x-ui.alert>@endif
+    @if ($this->errorFrom('publish', 'unpublish'))<x-ui.alert class="mb-6" tone="danger">{{ $formError }}</x-ui.alert>@endif
 
     <div class="mb-6 overflow-x-auto rounded-lg border border-line bg-surface">
         <table class="w-full min-w-[720px] border-collapse text-sm">
@@ -81,7 +81,7 @@
                 <x-ui.select :label="__('Teacher')" wire:model="cell.employee_id" :options="$teacherOptions" :placeholder="__('Allocated teacher')" optional />
                 <x-ui.combobox :label="__('Room')" wire:model="cell.room_id" :options="$rooms" optional />
                 <x-ui.select :label="__('Part')" wire:model="cell.component" :options="['theory' => __('Theory'), 'lab' => __('Lab'), 'tutorial' => __('Tutorial')]" />
-                @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+                @if ($this->errorFrom('saveCell'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
             </form>
             <x-slot:footer>
                 @if ($entryId)

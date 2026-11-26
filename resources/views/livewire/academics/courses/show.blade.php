@@ -73,7 +73,7 @@
                             @endforeach
                             <x-ui.button variant="link" size="sm" icon="plus" wire:click="addComponent">{{ __('Add a part') }}</x-ui.button>
                         </div>
-                        @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+                        @if ($this->errorFrom('saveEvaluation'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
                         <div class="flex flex-wrap justify-between gap-2 pt-1">
                             <x-ui.button variant="ghost" size="sm" wire:click="saveEvaluation(true)" wire:confirm="{{ __('Use the default scheme (CIE 50 / SEE 50, 3-hour 100-mark paper)?') }}">{{ __('Use default') }}</x-ui.button>
                             <span class="flex gap-2">
@@ -113,7 +113,7 @@
                 <x-ui.button size="sm" variant="secondary" icon="plus" wire:click="addUnit">{{ __('Add unit') }}</x-ui.button>
                 <x-ui.textarea :label="__('Description')" wire:model="description" rows="3" optional />
                 <x-ui.textarea :label="__('Textbooks & references')" wire:model="textbooks" rows="3" optional :hint="__('One per line')" />
-                @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+                @if ($this->errorFrom('saveSyllabus'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
             </form>
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'syllabus-form')">{{ __('Cancel') }}</x-ui.button>

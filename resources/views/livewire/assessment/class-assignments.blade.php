@@ -67,7 +67,7 @@
             <x-ui.select :label="__('Counts towards')" wire:model="form.assessment_id" :options="$assessments" :placeholder="__('Nothing')" optional :hint="__('Marks are scaled into this assessment.')" class="sm:col-span-2" />
             <x-ui.switch wire:model="form.allow_late" :label="__('Accept late submissions')" class="sm:col-span-2" />
             <div class="sm:col-span-2"><x-ui.file-upload :label="__('Question file')" wire:model="attachment" :max-kb="20480" optional /></div>
-            @if ($formError)<x-ui.alert tone="danger" class="sm:col-span-2">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('save'))<x-ui.alert tone="danger" class="sm:col-span-2">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'assignment-form')">{{ __('Cancel') }}</x-ui.button>
@@ -80,7 +80,7 @@
             <p class="text-sm text-ink-muted">{{ $evaluation['student'] }}</p>
             <x-ui.input type="number" step="0.01" min="0" :label="__('Marks')" wire:model="evaluation.marks" required />
             <x-ui.textarea :label="__('Feedback')" wire:model="evaluation.feedback" rows="3" optional />
-            @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+            @if ($this->errorFrom('evaluate'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'evaluate')">{{ __('Cancel') }}</x-ui.button>
