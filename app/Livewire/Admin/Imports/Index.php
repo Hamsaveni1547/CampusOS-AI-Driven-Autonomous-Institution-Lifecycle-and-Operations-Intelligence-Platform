@@ -90,7 +90,7 @@ class Index extends Component
         $this->dispatch('open-dialog', 'import-detail');
     }
 
-    public function commit(): void
+    public function commitImport(): void
     {
         $this->callApi(fn () => $this->api()->endpoint('imports')->action((string) $this->openId, 'commit'), onSuccess: fn () => $this->toast('success', __('Import started'), __('Rows are being added in the background.')));
     }

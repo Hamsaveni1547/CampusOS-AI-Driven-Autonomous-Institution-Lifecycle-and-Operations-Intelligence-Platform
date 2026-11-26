@@ -94,7 +94,7 @@
             @endif
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-dialog', 'import-detail')">{{ __('Close') }}</x-ui.button>
             @if ($open && $open['status'] === 'validated')
-                <x-ui.button wire:click="commit" loading="commit">{{ __('Commit :count rows', ['count' => $open['valid_rows']]) }}</x-ui.button>
+                <x-ui.button wire:click="commitImport" loading="commitImport">{{ __('Commit :count rows', ['count' => $open['valid_rows']]) }}</x-ui.button>
             @endif
         </x-slot:footer>
     </x-ui.drawer>

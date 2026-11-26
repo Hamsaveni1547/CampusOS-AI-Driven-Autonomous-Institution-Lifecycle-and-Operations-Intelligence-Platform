@@ -4,7 +4,9 @@ namespace Tests\Feature\Academics;
 
 use App\Livewire\Academics\MySyllabus;
 use App\Livewire\Academics\Syllabus\Show;
+use App\Livewire\Academics\Syllabus\Upload;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ViewErrorBag;
 use Livewire\Livewire;
@@ -35,6 +37,25 @@ class SyllabusScreensTest extends TestCase
                 'po_codes' => ['PO1'], 'co_po' => ['CO1' => ['PO1' => 3]], 'issues' => [], 'existing' => null,
             ]],
         ];
+    }
+
+    public function test_hod_uploads_a_syllabus_pdf(): void
+    {
+        $this->signIn(['permissions' => ['academics.catalogue.view', 'academics.courses.manage'], 'roles' => ['hod']]);
+        Http::fake([
+            self::API.'files' => Http::response(['data' => ['id' => 'f1']], 201),
+            self::API.'syllabus-documents' => Http::response(['data' => ['id' => 'sd1']], 201),
+            self::API.'*' => Http::response(['data' => [['id' => 'pm1', 'name' => 'Master of Computer Applications', 'code' => 'MCA']], 'meta' => ['total' => 1]]),
+        ]);
+
+        Livewire::test(Upload::class)
+            ->set('pdf', UploadedFile::fake()->create('2nd Sem Syllabus.pdf', 1500, 'application/pdf'))
+            ->set('form.programme_id', 'pm1')->set('form.semester', '2')
+            ->call('uploadSyllabus')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('syllabus.show', 'sd1'));
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'syllabus-documents') && $r['file_id'] === 'f1' && $r['semester'] === 2 && $r['regulation'] === '2022 Scheme');
     }
 
     public function test_hod_reviews_and_saves_a_syllabus(): void

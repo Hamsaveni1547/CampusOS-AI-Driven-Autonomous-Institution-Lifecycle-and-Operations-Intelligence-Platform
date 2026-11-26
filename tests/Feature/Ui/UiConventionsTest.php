@@ -126,6 +126,25 @@ class UiConventionsTest extends TestCase
         }
     }
 
+    public function test_no_component_action_is_shadowed_by_a_livewire_browser_helper(): void
+    {
+        // In the browser, $wire.upload / $wire.commit / … are Livewire's own helpers, so wire:submit="upload" never
+        // reaches the component's upload() method: the form just waits. Names are read from Livewire's script.
+        preg_match('/var aliases = \{(.*?)\};/s', File::get(base_path('vendor/livewire/livewire/dist/livewire.esm.js')), $block);
+        preg_match_all('/"(\w+)":/', $block[1] ?? '', $names);
+        $this->assertContains('upload', $names[1], 'the alias list was found');
+
+        $shadowed = collect(File::allFiles(app_path('Livewire')))
+            ->map(fn ($file) => 'App\\Livewire\\'.str_replace(['/', '.php'], ['\\', ''], str_replace('\\', '/', $file->getRelativePathname())))
+            ->filter(fn (string $class) => class_exists($class))
+            ->flatMap(fn (string $class) => collect((new \ReflectionClass($class))->getMethods(\ReflectionMethod::IS_PUBLIC))
+                ->filter(fn (\ReflectionMethod $m) => $m->class === $class && in_array($m->name, $names[1], true))
+                ->map(fn (\ReflectionMethod $m) => $class.'::'.$m->name))
+            ->values()->all();
+
+        $this->assertSame([], $shadowed, 'Rename these actions: the browser calls Livewire\'s helper of the same name instead.');
+    }
+
     public function test_screens_with_several_forms_show_each_error_only_in_its_own_form(): void
     {
         $pageWide = collect($this->screens())

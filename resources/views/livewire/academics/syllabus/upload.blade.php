@@ -1,7 +1,7 @@
 <div>
     <x-ui.page-header :title="__('Upload syllabus')" :description="__('One PDF per semester, as printed by the college or university. Typed PDFs are read best.')" :back="route('syllabus.index')" :back-label="__('Syllabus')" />
 
-    <form wire:submit="upload" class="grid gap-6 lg:grid-cols-3">
+    <form wire:submit="uploadSyllabus" class="grid gap-6 lg:grid-cols-3">
         <x-ui.card class="lg:col-span-2" :title="__('Which syllabus')">
             <div class="grid gap-4 sm:grid-cols-2">
                 <x-ui.select :label="__('Programme')" wire:model="form.programme_id" :options="$programmes" :placeholder="__('Choose…')" required class="sm:col-span-2" />
@@ -19,7 +19,7 @@
                     <li>{{ __('Saving updates the courses and adds them to the scheme’s curriculum (a new draft version if it is already approved).') }}</li>
                 </ol>
             </x-ui.card>
-            <x-ui.button type="submit" icon="upload" loading="upload" class="w-full">{{ __('Upload and read') }}</x-ui.button>
+            <x-ui.button type="submit" icon="upload" loading="uploadSyllabus" class="w-full">{{ __('Upload and read') }}</x-ui.button>
         </div>
     </form>
 </div>

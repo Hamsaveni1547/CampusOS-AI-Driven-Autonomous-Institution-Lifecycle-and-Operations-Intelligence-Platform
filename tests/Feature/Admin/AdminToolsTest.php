@@ -184,7 +184,7 @@ class AdminToolsTest extends TestCase
             ->assertHasNoErrors()
             ->assertSet('openId', 'im1')
             ->assertSee('Commit 3 rows')
-            ->call('commit');
+            ->call('commitImport');
 
         Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/imports') && $r['type'] === 'users' && $r['options'] === ['send_invite' => false]);
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'imports/im1/commit'));

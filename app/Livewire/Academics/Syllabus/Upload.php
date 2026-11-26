@@ -25,7 +25,7 @@ class Upload extends Component
 
     public $pdf = null;
 
-    public function upload(): void
+    public function uploadSyllabus(): void
     {
         $this->validate([
             'form.programme_id' => 'required|string', 'form.regulation' => 'required|string|max:50', 'form.semester' => 'required|integer|min:1|max:12',
