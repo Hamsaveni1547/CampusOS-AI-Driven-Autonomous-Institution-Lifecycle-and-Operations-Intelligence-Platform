@@ -176,11 +176,12 @@ class ExamScreensTest extends TestCase
             self::API.'exam-cycles/cy1/timetable/generate' => Http::response(['data' => ['days' => $days, 'sessions' => [], 'rows' => [$row('c1', '21CS51', '2026-12-07', 0), $row('c2', '21CS52', '2026-12-09', 0)], 'unplaced' => [], 'clashes' => 0]]),
             self::API.'exam-cycles/cy1/timetable/check' => Http::response(['data' => ['sessions' => [], 'rows' => [$row('c1', '21CS51', '2026-12-07', 0, ['same_session' => 0, 'too_close' => 60]), $row('c2', '21CS52', '2026-12-08', 0, ['same_session' => 0, 'too_close' => 60])], 'unplaced' => [], 'clashes' => 2]]),
             self::API.'exam-cycles/cy1/timetable/apply' => Http::response(['data' => ['saved' => 2]]),
+            self::API.'exam-cycles/cy1/timetable' => Http::response(['data' => ['settings' => null, 'departments' => [['id' => 'dp1', 'name' => 'Computer Science', 'code' => 'CSE']]]]),
             self::API.'exam-cycles/cy1' => Http::response(['data' => $this->cycle('registration_closed')]),
         ]);
 
         Livewire::test(TimetableGenerator::class, ['cycle' => 'cy1'])
-            ->assertSee('No draft yet')
+            ->assertSee('No draft yet')->assertSee('Computer Science')
             ->call('generate')
             ->assertSee('21CS51')->assertSee('Wednesday, 09 Dec 2026')->assertSee('Approve and save')
             ->call('move', 1, 'date', '2026-12-08')
@@ -189,5 +190,31 @@ class ExamScreensTest extends TestCase
 
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'timetable/generate') && $r['gap_days'] === 1 && count($r['sessions']) === 2 && $r['sessions'][1]['starts_at'] === '14:00');
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'timetable/check') && $r['rows'][1] === ['course_id' => 'c2', 'date' => '2026-12-08', 'session' => 0]);
+    }
+
+    public function test_timetable_remembers_settings_shows_other_cycle_clashes_and_leaves_subjects_out(): void
+    {
+        $this->signIn(['permissions' => ['exams.cycles.manage'], 'roles' => ['examiner']]);
+        $sessions = [['starts_at' => '09:30', 'ends_at' => '12:30']];
+        $row = ['course' => ['id' => 'c1', 'code' => '21CS51', 'title' => 'DBMS'], 'source' => 'curriculum', 'students' => 60, 'date' => '2026-12-07', 'session' => 0, 'conflicts' => null, 'other_cycles' => [['exam' => 'IA-2 · 21CS51', 'students' => 60]]];
+        $draft = ['days' => ['2026-12-07'], 'sessions' => $sessions, 'rows' => [$row], 'unplaced' => [['id' => 'c2', 'code' => '21CS52', 'title' => 'AI', 'students' => 40]], 'clashes' => 1, 'subjects' => 2, 'hall_capacity' => 50, 'over_capacity' => [['date' => '2026-12-07', 'session' => 0, 'students' => 60, 'capacity' => 50]]];
+        Http::fake([
+            self::API.'exam-cycles/cy1/timetable/generate' => Http::response(['data' => $draft]),
+            self::API.'exam-cycles/cy1/timetable/check' => Http::response(['data' => [...$draft, 'unplaced' => []]]),
+            self::API.'exam-cycles/cy1/timetable' => Http::response(['data' => ['departments' => [['id' => 'dp1', 'name' => 'Computer Science', 'code' => 'CSE']],
+                'settings' => ['from' => '2026-12-07', 'to' => '2026-12-18', 'sessions' => $sessions, 'gap_days' => 2, 'sundays' => false, 'keep_existing' => false, 'departments' => ['dp1'], 'excluded' => []]]]),
+            self::API.'exam-cycles/cy1' => Http::response(['data' => $this->cycle('registration_closed')]),
+        ]);
+
+        Livewire::test(TimetableGenerator::class, ['cycle' => 'cy1'])
+            ->assertSet('form.gap_days', 2)->assertSet('sessions', $sessions)->assertSet('departments', ['dp1'])
+            ->call('generate')
+            ->assertSee('1 / 2')->assertSee('clashes with IA-2 · 21CS51 (60 students)')->assertSee('from curriculum')->assertSee('Not placed yet')->assertSee('60 students but exam halls seat 50')
+            ->assertSeeHtml('disabled')
+            ->call('toggleExcluded', 'c2')
+            ->assertSet('excluded', ['c2']);
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'timetable/generate') && $r['departments'] === ['dp1'] && $r['gap_days'] === 2);
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'timetable/check') && $r['excluded'] === ['c2']);
     }
 }
