@@ -122,6 +122,9 @@
     @elseif ($tab === 'scheme')
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
             <p class="text-sm text-ink-muted">{{ __('Internal marks out of :t. Each part is scaled to its weight; best-of keeps the top scores.', ['t' => $scheme['total_weight'] + 0]) }}</p>
+            @if (isset($scheme['cie_marks']) && $scheme['groups'] !== [] && abs($scheme['total_weight'] - $scheme['cie_marks']) > 0.001)
+                <x-ui.alert class="mt-2" tone="warning">{{ __('The parts add up to :t, but the course’s scheme of evaluation gives CIE :c marks.', ['t' => $scheme['total_weight'] + 0, 'c' => $scheme['cie_marks'] + 0]) }}</x-ui.alert>
+            @endif
             @if ($scheme['can_manage'] && $sheet['status'] === 'draft')
                 <x-ui.button icon="plus" wire:click="openGroup">{{ __('Add part') }}</x-ui.button>
             @endif

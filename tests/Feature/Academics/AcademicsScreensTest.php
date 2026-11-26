@@ -44,7 +44,8 @@ class AcademicsScreensTest extends TestCase
      */
     private function course(array $overrides = []): array
     {
-        return array_replace(['id' => 'c1', 'code' => '21CS51', 'title' => 'Database Management Systems', 'type' => 'theory', 'type_label' => 'Theory', 'credits' => 4.0, 'lecture_hours' => 3, 'tutorial_hours' => 1, 'practical_hours' => 0, 'ltp' => '3-1-0', 'regulation' => '2021', 'status' => 'active', 'department' => ['id' => 'd1', 'code' => 'CSE', 'name' => 'Computer Science']], $overrides);
+        return array_replace(['id' => 'c1', 'code' => '21CS51', 'title' => 'Database Management Systems', 'type' => 'theory', 'type_label' => 'Theory', 'credits' => 4.0, 'lecture_hours' => 3, 'tutorial_hours' => 1, 'practical_hours' => 0, 'ltp' => '3-1-0', 'regulation' => '2021', 'status' => 'active', 'department' => ['id' => 'd1', 'code' => 'CSE', 'name' => 'Computer Science'],
+            'evaluation' => ['cie' => 50.0, 'see' => 50.0, 'see_paper_marks' => 100.0, 'see_hours' => 3.0, 'components' => [], 'is_default' => true]], $overrides);
     }
 
     public function test_course_list_create_and_syllabus_editor(): void
@@ -77,6 +78,16 @@ class AcademicsScreensTest extends TestCase
             ->assertHasNoErrors();
 
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'c1/syllabus') && $r['units'][1]['topics'] === [['title' => 'Relational algebra'], ['title' => 'SQL basics']] && $r['textbooks'] === ['Elmasri']);
+
+        // Scheme of evaluation: CIE 50 / SEE 50 by default, edited in place with parts.
+        Livewire::test(CourseShow::class, ['course' => 'c1'])
+            ->assertSee('Scheme of evaluation')->assertSee('Exam paper of 100 marks, 3 hours, scaled to 50.')
+            ->call('editEvaluation')->assertSet('evaluation.cie', 50)
+            ->call('addComponent')->set('evaluation.components.0.cie', 30)->set('evaluation.components.0.see', 30)
+            ->call('addComponent')->set('evaluation.components.1.cie', 20)->set('evaluation.components.1.see', 20)
+            ->call('saveEvaluation')->assertHasNoErrors()->assertSet('evaluation', null);
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'PATCH' && str_ends_with($r->url(), 'courses/c1') && $r['evaluation']['components'] === [['kind' => 'theory', 'cie' => 30.0, 'see' => 30.0], ['kind' => 'lab', 'cie' => 20.0, 'see' => 20.0]]);
     }
 
     public function test_curriculum_editing_submission_and_decision(): void

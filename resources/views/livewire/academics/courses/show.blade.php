@@ -30,6 +30,60 @@
             @endforelse
         </div>
         <div class="space-y-6">
+            @php($ev = $course['evaluation'])
+            <x-ui.card :title="__('Scheme of evaluation')" :description="$ev['is_default'] ? __('Default scheme') : null">
+                @if ($canManage && $evaluation === null)
+                    <x-slot:actions><x-ui.button size="sm" variant="ghost" icon="pencil" wire:click="editEvaluation">{{ __('Edit') }}</x-ui.button></x-slot:actions>
+                @endif
+                @if ($evaluation === null)
+                    <dl class="grid grid-cols-2 gap-3 text-sm">
+                        <div><dt class="text-xs text-ink-muted">{{ __('CIE (internal)') }}</dt><dd class="text-lg font-semibold text-ink">{{ $ev['cie'] + 0 }}</dd></div>
+                        <div><dt class="text-xs text-ink-muted">{{ __('SEE (exam)') }}</dt><dd class="text-lg font-semibold text-ink">{{ $ev['see'] + 0 }}</dd></div>
+                        @if ($ev['see'] > 0)
+                            <div class="col-span-2 text-xs text-ink-muted">{{ __('Exam paper of :p marks, :h hours, scaled to :s.', ['p' => $ev['see_paper_marks'] + 0, 'h' => $ev['see_hours'] + 0, 's' => $ev['see'] + 0]) }}</div>
+                        @endif
+                    </dl>
+                    @if ($ev['components'] !== [])
+                        <table class="mt-3 w-full text-sm">
+                            <thead class="text-left text-xs text-ink-muted"><tr><th class="py-1">{{ __('Part') }}</th><th class="py-1 text-right">CIE</th><th class="py-1 text-right">SEE</th></tr></thead>
+                            <tbody>
+                                @foreach ($ev['components'] as $c)
+                                    <tr wire:key="evc-{{ $loop->index }}" class="border-t border-line"><td class="py-1">{{ \App\Support\Format::label($c['kind']) }}</td><td class="py-1 text-right">{{ $c['cie'] + 0 }}</td><td class="py-1 text-right">{{ $c['see'] + 0 }}</td></tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    @endif
+                @else
+                    <form wire:submit="saveEvaluation" class="space-y-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <x-ui.input type="number" step="0.5" min="0" :label="__('CIE (internal)')" wire:model="evaluation.cie" required />
+                            <x-ui.input type="number" step="0.5" min="0" :label="__('SEE (exam)')" wire:model="evaluation.see" required />
+                            <x-ui.input type="number" step="0.5" min="0" :label="__('Exam paper marks')" wire:model="evaluation.see_paper_marks" :hint="__('Scaled to SEE')" />
+                            <x-ui.input type="number" step="0.5" min="0" max="6" :label="__('Exam hours')" wire:model="evaluation.see_hours" />
+                        </div>
+                        <div>
+                            <p class="mb-1 text-xs font-medium text-ink-muted">{{ __('Parts (optional; must add up to CIE and SEE)') }}</p>
+                            @foreach ($evaluation['components'] as $i => $c)
+                                <div wire:key="evf-{{ $i }}" class="mb-2 flex items-end gap-2">
+                                    <x-ui.select class="flex-1" :aria-label="__('Part :n', ['n' => $i + 1])" wire:model="evaluation.components.{{ $i }}.kind" :options="$partKinds" />
+                                    <x-ui.input class="w-20" type="number" step="0.5" min="0" :aria-label="__('CIE')" wire:model="evaluation.components.{{ $i }}.cie" />
+                                    <x-ui.input class="w-20" type="number" step="0.5" min="0" :aria-label="__('SEE')" wire:model="evaluation.components.{{ $i }}.see" />
+                                    <x-ui.button variant="ghost" square icon="x" :label="__('Remove part')" wire:click="removeComponent({{ $i }})" />
+                                </div>
+                            @endforeach
+                            <x-ui.button variant="link" size="sm" icon="plus" wire:click="addComponent">{{ __('Add a part') }}</x-ui.button>
+                        </div>
+                        @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
+                        <div class="flex flex-wrap justify-between gap-2 pt-1">
+                            <x-ui.button variant="ghost" size="sm" wire:click="saveEvaluation(true)" wire:confirm="{{ __('Use the default scheme (CIE 50 / SEE 50, 3-hour 100-mark paper)?') }}">{{ __('Use default') }}</x-ui.button>
+                            <span class="flex gap-2">
+                                <x-ui.button variant="secondary" size="sm" wire:click="$set('evaluation', null)">{{ __('Cancel') }}</x-ui.button>
+                                <x-ui.button type="submit" size="sm" icon="check" loading="saveEvaluation">{{ __('Save') }}</x-ui.button>
+                            </span>
+                        </div>
+                    </form>
+                @endif
+            </x-ui.card>
             @if ($course['description'])
                 <x-ui.card :title="__('About')"><p class="whitespace-pre-line text-sm text-ink-muted">{{ $course['description'] }}</p></x-ui.card>
             @endif
