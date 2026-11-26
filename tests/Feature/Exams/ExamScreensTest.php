@@ -183,7 +183,7 @@ class ExamScreensTest extends TestCase
         Livewire::test(TimetableGenerator::class, ['cycle' => 'cy1'])
             ->assertSee('No draft yet')->assertSee('Computer Science')
             ->call('generate')
-            ->assertSee('21CS51')->assertSee('Wednesday, 09 Dec 2026')->assertSee('Approve and save')
+            ->assertSee('21CS51')->assertSee('Wednesday, 09 Dec 2026')->assertSee('Approve timetable')
             ->call('move', 1, 'date', '2026-12-08')
             ->assertSee('60 without a free day')
             ->call('approve');
@@ -216,5 +216,34 @@ class ExamScreensTest extends TestCase
 
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'timetable/generate') && $r['departments'] === ['dp1'] && $r['gap_days'] === 2);
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'timetable/check') && $r['excluded'] === ['c2']);
+    }
+
+    public function test_timetable_for_one_course_and_semester_is_approved_then_printed(): void
+    {
+        $this->signIn(['permissions' => ['exams.cycles.manage'], 'roles' => ['examiner']]);
+        $cycle = '01KAZ3NDEKTSV4RRFFQ69G5FAV';
+        $row = ['course' => ['id' => 'c1', 'code' => '22MCA11', 'title' => 'Mathematical Foundations'], 'source' => 'curriculum', 'students' => 8, 'groups' => ['MCA 2026 · Sem 1'], 'date' => '2026-12-07', 'session' => 0, 'conflicts' => null, 'other_cycles' => []];
+        $draft = ['days' => ['2026-12-07'], 'sessions' => [], 'rows' => [$row], 'unplaced' => [], 'clashes' => 0, 'subjects' => 1, 'hall_capacity' => 0, 'over_capacity' => []];
+        Http::fake([
+            self::API."exam-cycles/{$cycle}/timetable/generate" => Http::response(['data' => $draft]),
+            self::API."exam-cycles/{$cycle}/timetable/apply" => Http::response(['data' => ['saved' => 1]]),
+            self::API."exam-cycles/{$cycle}/timetable" => Http::response(['data' => ['settings' => null, 'departments' => [], 'programmes' => [['id' => 'pm1', 'name' => 'Master of Computer Applications', 'code' => 'MCA', 'semesters' => 4]]]]),
+            self::API."exam-cycles/{$cycle}" => Http::response(['data' => $this->cycle('registration_closed')]),
+        ]);
+
+        Livewire::test(TimetableGenerator::class, ['cycle' => $cycle])
+            ->set('programmeId', 'pm1')
+            ->assertSee('Semester 4')->assertDontSee('Semester 5')
+            ->call('generate')->assertHasErrors('semester')
+            ->set('semester', '1')
+            ->call('generate')
+            ->assertSee('MCA 2026 · Sem 1')->assertSee('Approve timetable')
+            ->call('approve')
+            ->assertSee('Timetable approved for MCA · Semester 1')
+            ->assertSee('Download PDF')
+            ->assertSeeHtml(e(route('documents.pdf', ['exam-timetable', $cycle, 'programme_id' => 'pm1', 'semester' => 1, 'print' => 1])));
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'timetable/generate') && $r['programme_id'] === 'pm1' && $r['semester'] === 1 && $r['departments'] === []);
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'timetable/apply') && $r['programme_id'] === 'pm1' && $r['semester'] === 1);
     }
 }

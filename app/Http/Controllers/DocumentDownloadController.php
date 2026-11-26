@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Api\CampusApi;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -18,16 +19,25 @@ class DocumentDownloadController extends Controller
         'grade-card' => 'me/grade-card/%s/pdf',
         'question-paper' => 'question-papers/%s/pdf',
         'answer-key' => 'question-papers/%s/answer-key.pdf',
+        'exam-timetable' => 'exam-cycles/%s/timetable/pdf',
     ];
 
-    public function __invoke(string $type, string $id, CampusApi $api): Response
+    /** @var list<string> query values passed on to the API (which document of the record) */
+    private const QUERY = ['programme_id', 'semester'];
+
+    /**
+     * `?print=1` opens the PDF in the browser (to print) instead of downloading it.
+     */
+    public function __invoke(Request $request, string $type, string $id, CampusApi $api): Response
     {
         abort_unless(isset(self::PATHS[$type]), 404);
-        $response = $api->download(sprintf(self::PATHS[$type], $id));
+        $print = $request->boolean('print');
+        $response = $api->download(sprintf(self::PATHS[$type], $id), [...$request->only(self::QUERY), ...($print ? ['inline' => 1] : [])]);
+        $disposition = $response->header('Content-Disposition') ?: 'attachment; filename="'.$type.'.pdf"';
 
         return response($response->body(), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => $response->header('Content-Disposition') ?: 'attachment; filename="'.$type.'.pdf"',
+            'Content-Disposition' => $print ? preg_replace('/^attachment/', 'inline', $disposition) : $disposition,
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }

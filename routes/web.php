@@ -111,7 +111,7 @@ Route::middleware(['campus.auth'])->group(function (): void {
         });
 
         Route::get('files/{file}/download', FileDownloadController::class)->where('file', '[0-9A-Za-z]{26}')->name('files.download');
-        Route::get('documents/{type}/{id}.pdf', DocumentDownloadController::class)->where(['type' => 'receipt|payslip|hall-ticket|grade-card|question-paper|answer-key', 'id' => '[0-9A-Za-z]{26}'])->name('documents.pdf');
+        Route::get('documents/{type}/{id}.pdf', DocumentDownloadController::class)->where(['type' => 'receipt|payslip|hall-ticket|grade-card|question-paper|answer-key|exam-timetable', 'id' => '[0-9A-Za-z]{26}'])->name('documents.pdf');
 
         // Academic structure: lists are open to members; changes need the manage permission.
         Route::livewire('departments', Academic\Departments\Index::class)->name('departments.index');

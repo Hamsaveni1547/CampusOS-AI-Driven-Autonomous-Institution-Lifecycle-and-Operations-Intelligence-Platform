@@ -1,22 +1,36 @@
 <div>
-    <x-ui.page-header :title="__('Generate exam timetable')" :description="($cycle['name'] ?? '').' · '.__('All subjects of the chosen departments; no student gets two exams at once, in this cycle or another cycle of the term.')" :back="route('exam-cycles.show', ['cycle' => $cycleId, 'tab' => 'timetable'])" :back-label="$cycle['name'] ?? __('Exam cycle')">
-        @if ($draft !== null && $draft['rows'] !== [])
+    <x-ui.page-header :title="__('Generate exam timetable')" :description="($cycle['name'] ?? '').' · '.($scopeLabel ?? __('All subjects of the chosen departments')).' · '.__('No student gets two exams at once, in this cycle or another cycle of the term.')" :back="route('exam-cycles.show', ['cycle' => $cycleId, 'tab' => 'timetable'])" :back-label="$cycle['name'] ?? __('Exam cycle')">
+        @if ($approved !== null)
             <x-slot:actions>
-                <x-ui.button icon="check" wire:click="approve" :disabled="! $canApprove" wire:confirm="{{ __('Save this as the exam timetable? It replaces the exams already scheduled in this cycle.') }}" loading="approve">{{ __('Approve and save') }}</x-ui.button>
+                <x-ui.button variant="secondary" icon="printer" :href="$printUrl" target="_blank" rel="noopener">{{ __('Print') }}</x-ui.button>
+                <x-ui.button icon="download" :href="$downloadUrl">{{ __('Download PDF') }}</x-ui.button>
+            </x-slot:actions>
+        @elseif ($draft !== null && $draft['rows'] !== [])
+            <x-slot:actions>
+                <x-ui.button icon="check" wire:click="approve" :disabled="! $canApprove" wire:confirm="{{ $scopeLabel ? __('Approve this timetable for :s? It replaces only the exams of this course and semester in this cycle.', ['s' => $scopeLabel]) : __('Save this as the exam timetable? It replaces the exams already scheduled in this cycle.') }}" loading="approve">{{ __('Approve timetable') }}</x-ui.button>
             </x-slot:actions>
         @endif
     </x-ui.page-header>
 
     <div class="grid gap-6 lg:grid-cols-3">
         <form wire:submit="generate" class="h-fit space-y-4">
-            <x-ui.card :title="__('What')" :description="__('Subjects of the semester each batch is in (approved curriculum), plus subjects registered for this cycle.')">
-                <p class="mb-2 text-sm font-medium text-ink">{{ __('Departments') }}</p>
-                <div class="grid gap-1.5">
-                    @foreach ($departmentOptions as $department)
-                        <x-ui.checkbox wire:key="dep-{{ $department['id'] }}" wire:model="departments" value="{{ $department['id'] }}" :label="$department['name']" />
-                    @endforeach
+            <x-ui.card :title="__('What')" :description="__('Every subject of the chosen course and semester in the approved curriculum. Subjects of other semesters are never mixed in.')">
+                <div class="space-y-4">
+                    <x-ui.select :label="__('Course')" wire:model.live="programmeId" :options="$programmes" :placeholder="__('Choose a course…')" />
+                    @if ($programmeId !== '')
+                        <x-ui.select :label="__('Semester')" wire:model.live="semester" :options="$semesterOptions" :placeholder="__('Choose…')" required />
+                    @else
+                        <div>
+                            <p class="mb-2 text-sm font-medium text-ink">{{ __('Or by departments (all semesters)') }}</p>
+                            <div class="grid gap-1.5">
+                                @foreach ($departmentOptions as $department)
+                                    <x-ui.checkbox wire:key="dep-{{ $department['id'] }}" wire:model="departments" value="{{ $department['id'] }}" :label="$department['name']" />
+                                @endforeach
+                            </div>
+                            <p class="mt-2 text-xs text-ink-muted">{{ __('None ticked means every department.') }}</p>
+                        </div>
+                    @endif
                 </div>
-                <p class="mt-2 text-xs text-ink-muted">{{ __('None ticked means every department.') }}</p>
                 @if ($excluded !== [])
                     <p class="mt-3 text-xs text-warning">{{ trans_choice(':n subject left out|:n subjects left out', count($excluded), ['n' => count($excluded)]) }}</p>
                 @endif
@@ -56,8 +70,11 @@
         </form>
 
         <div class="space-y-4 lg:col-span-2">
+            @if ($approved !== null)
+                <x-ui.alert tone="success" :title="__('Timetable approved for :s', ['s' => $scopeLabel])">{{ __('The exams are saved in this cycle. Print the official timetable or download it as a PDF; other courses and semesters can be planned next.') }}</x-ui.alert>
+            @endif
             @if ($draft === null)
-                <x-ui.empty-state icon="calendar-range" :title="__('No draft yet')" :description="__('Choose the departments, dates and sessions, then generate. Nothing is saved until you approve.')" />
+                <x-ui.empty-state icon="calendar-range" :title="__('No draft yet')" :description="__('Choose the course, semester, dates and sessions, then generate. Nothing is saved until you approve.')" />
             @else
                 <div class="grid gap-3 sm:grid-cols-4">
                     <x-ui.stat :label="__('Subjects placed')" :value="count($draft['rows']).' / '.($draft['subjects'] ?? count($draft['rows']))" icon="calendar-check" :tone="$draft['unplaced'] === [] ? 'success' : 'warning'" />

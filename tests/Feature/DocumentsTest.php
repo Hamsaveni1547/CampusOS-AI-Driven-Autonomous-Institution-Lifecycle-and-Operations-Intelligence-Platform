@@ -16,6 +16,20 @@ class DocumentsTest extends TestCase
             ->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertSee('%PDF-1.7', false);
     }
 
+    public function test_official_exam_timetable_is_downloaded_or_opened_to_print(): void
+    {
+        $this->signIn(['permissions' => ['exams.cycles.manage'], 'roles' => ['examiner']]);
+        Http::fake([self::API.'exam-cycles/01KAZ3NDEKTSV4RRFFQ69G5FAV/timetable/pdf*' => Http::response('%PDF-1.7 timetable', 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="exam-timetable-mca-sem-1.pdf"'])]);
+
+        $this->get(route('documents.pdf', ['exam-timetable', '01KAZ3NDEKTSV4RRFFQ69G5FAV', 'programme_id' => 'pm1', 'semester' => 1]))
+            ->assertOk()->assertHeader('Content-Disposition', 'attachment; filename="exam-timetable-mca-sem-1.pdf"');
+        $this->get(route('documents.pdf', ['exam-timetable', '01KAZ3NDEKTSV4RRFFQ69G5FAV', 'programme_id' => 'pm1', 'semester' => 1, 'print' => 1]))
+            ->assertOk()->assertHeader('Content-Disposition', 'inline; filename="exam-timetable-mca-sem-1.pdf"');
+
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'programme_id=pm1') && str_contains($r->url(), 'semester=1') && ! str_contains($r->url(), 'inline'));
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'inline=1'));
+    }
+
     public function test_uploaded_file_downloads_through_its_signed_link(): void
     {
         $this->signIn(['roles' => ['faculty']]);
