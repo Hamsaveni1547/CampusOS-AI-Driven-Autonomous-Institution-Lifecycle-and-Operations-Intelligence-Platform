@@ -83,6 +83,8 @@
                     <x-ui.alert wire:key="oc-{{ $over['date'] }}-{{ $over['session'] }}" tone="warning">{{ __(':d, :s: :n students but exam halls seat :c.', ['d' => \App\Support\Format::date($over['date'], 'D, d M'), 's' => $sessionOptions[$over['session']] ?? '', 'n' => $over['students'], 'c' => $over['capacity']]) }}</x-ui.alert>
                 @endforeach
 
+                <p class="flex items-start gap-2 text-xs text-ink-muted"><x-ui.icon name="info" class="mt-0.5 size-3.5 shrink-0" />{{ __('Subjects in the same session are written by different classes, so no student has two exams at once. A student who would is marked in red.') }}</p>
+
                 @foreach ($byDay as $date => $exams)
                     <x-ui.card wire:key="day-{{ $date }}" :title="\App\Support\Format::date($date, 'l, d M Y')" :padding="false">
                         @foreach ($exams as $exam)
@@ -92,7 +94,7 @@
                                 <span class="min-w-0 flex-1">
                                     <span class="font-medium text-ink">{{ $exam['course']['code'] }}</span> <span class="text-ink-muted">{{ $exam['course']['title'] }}</span>
                                     @if (($exam['source'] ?? '') === 'curriculum')<x-ui.badge size="sm" tone="neutral">{{ __('from curriculum') }}</x-ui.badge>@endif
-                                    <span class="block text-xs text-ink-subtle">{{ trans_choice(':n student|:n students', $exam['students'], ['n' => $exam['students']]) }}
+                                    <span class="block text-xs text-ink-subtle">{{ trans_choice(':n student|:n students', $exam['students'], ['n' => $exam['students']]) }}@if (($exam['groups'] ?? []) !== []) · {{ implode(', ', $exam['groups']) }}@endif
                                         @if (($exam['conflicts']['same_session'] ?? 0) > 0)
                                             · <span class="text-danger">{{ __(':n with another exam in this session', ['n' => $exam['conflicts']['same_session']]) }}</span>
                                         @elseif (($exam['conflicts']['too_close'] ?? 0) > 0)
