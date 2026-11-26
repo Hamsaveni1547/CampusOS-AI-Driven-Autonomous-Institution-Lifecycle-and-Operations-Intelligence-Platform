@@ -28,14 +28,14 @@ class NavigationByRoleTest extends TestCase
             'applicant' => ['applicant', ['Home' => ['Home', 'Notifications', 'Calendar', 'Announcements'], 'My application' => ['My applications']]],
             'student' => ['student', [
                 'Home' => self::HOME,
-                'My studies' => ['My classes', 'My timetable', 'My attendance', 'My marks', 'My assignments', 'My learning', 'My exams', 'My results', 'Term registration'],
+                'My studies' => ['My classes', 'My syllabus', 'My timetable', 'My attendance', 'My marks', 'My assignments', 'My learning', 'My exams', 'My results', 'Term registration'],
                 'My campus' => ['My fees', 'My mentor', 'My record', ...self::CAMPUS],
             ]],
             'faculty' => ['faculty', [
                 'Home' => self::HOME, 'My campus' => self::CAMPUS,
                 'Me' => ['My leave', 'My payslips', 'Feedback on my teaching', 'Maintenance requests'],
                 'Teaching' => ['My classes', 'My timetable', 'Take attendance', 'Question bank', 'Paper setting', 'My mentees'],
-                'Students' => ['Students'], 'Examinations' => ['Exam cycles'], 'Campus' => ['Room bookings'], 'Insights' => ['Timetable views'],
+                'Students' => ['Students'], 'Examinations' => ['Exam cycles'], 'Campus' => ['Room bookings'], 'Insights' => ['Timetable views'], 'Academic setup' => ['Syllabus'],
             ]],
             'hod' => ['hod', [
                 'Home' => self::HOME, 'My campus' => self::CAMPUS,
@@ -47,7 +47,7 @@ class NavigationByRoleTest extends TestCase
                 'HR & payroll' => ['Staff'],
                 'Campus' => ['Room bookings', 'Assets'],
                 'Insights' => ['Reports', 'Feedback surveys', 'Feedback mood', 'Timetable views'],
-                'Academic setup' => ['Timetables', 'Courses', 'Curricula', 'Course offerings', 'Periods'],
+                'Academic setup' => ['Timetables', 'Courses', 'Syllabus', 'Curricula', 'Course offerings', 'Periods'],
             ]],
             'accounts' => ['finance_officer', [
                 'Home' => self::HOME, 'My campus' => self::CAMPUS, 'Me' => self::ME,

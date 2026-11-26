@@ -46,6 +46,7 @@ return [
         'label' => 'My studies',
         'items' => [
             ['label' => 'My classes', 'route' => 'my-classes.index', 'icon' => 'book-open', 'roles' => $student, 'keywords' => 'courses syllabus materials'],
+            ['label' => 'My syllabus', 'route' => 'my-syllabus.show', 'icon' => 'file-text', 'roles' => $student, 'keywords' => 'syllabus modules outcomes pdf'],
             ['label' => 'My timetable', 'route' => 'my-timetable.show', 'icon' => 'calendar-clock', 'roles' => $student, 'keywords' => 'schedule today classes'],
             ['label' => 'My attendance', 'route' => 'my-attendance.show', 'icon' => 'user-check', 'roles' => $student, 'keywords' => 'percentage shortage'],
             ['label' => 'My marks', 'route' => 'my-marks.show', 'icon' => 'clipboard-list', 'roles' => $student, 'keywords' => 'internal marks tests'],
@@ -177,6 +178,7 @@ return [
         'items' => [
             ['label' => 'Timetables', 'route' => 'timetables.index', 'icon' => 'table', 'permissions' => ['timetable.manage', 'timetable.publish'], 'keywords' => 'schedule periods generate substitute'],
             ['label' => 'Courses', 'route' => 'courses.index', 'icon' => 'library', 'permissions' => ['academics.courses.manage', 'academics.offerings.manage'], 'keywords' => 'subjects syllabus textbooks'],
+            ['label' => 'Syllabus', 'route' => 'syllabus.index', 'icon' => 'file-text', 'permissions' => ['academics.catalogue.view'], 'keywords' => 'syllabus pdf upload modules co po'],
             ['label' => 'Curricula', 'route' => 'curricula.index', 'icon' => 'scroll-text', 'permissions' => ['academics.curriculum.manage', 'academics.curriculum.approve'], 'keywords' => 'scheme regulation'],
             ['label' => 'Course offerings', 'route' => 'course-offerings.index', 'icon' => 'clipboard-list', 'permissions' => ['academics.offerings.manage', 'academics.allocations.manage'], 'keywords' => 'allocation faculty workload'],
             ['label' => 'Periods', 'route' => 'periods.index', 'icon' => 'clock', 'permissions' => ['timetable.manage'], 'keywords' => 'slot template bell'],

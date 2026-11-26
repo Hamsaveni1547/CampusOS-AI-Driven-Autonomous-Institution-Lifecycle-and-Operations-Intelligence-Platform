@@ -152,7 +152,11 @@ Route::middleware(['campus.auth'])->group(function (): void {
             Route::livewire('curricula/{curriculum}', Academics\Curricula\Show::class)->name('curricula.show');
             Route::livewire('course-offerings', Academics\Offerings\Index::class)->name('course-offerings.index');
             Route::livewire('faculty-workload', Academics\Workload::class)->name('faculty-workload.index');
+            Route::livewire('syllabus', Academics\Syllabus\Index::class)->name('syllabus.index');
+            Route::livewire('syllabus/upload', Academics\Syllabus\Upload::class)->middleware('permission:academics.courses.manage')->name('syllabus.upload');
+            Route::livewire('syllabus/{document}', Academics\Syllabus\Show::class)->name('syllabus.show');
         });
+        Route::livewire('my-syllabus', Academics\MySyllabus::class)->name('my-syllabus.show');
 
         // Attendance (class pages check access in the API)
         Route::livewire('attendance', Attendance\Take::class)->middleware('permission:attendance.records.mark,attendance.records.edit')->name('attendance.take');
