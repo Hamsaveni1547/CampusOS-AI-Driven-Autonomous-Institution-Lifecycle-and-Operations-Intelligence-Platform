@@ -30,6 +30,9 @@ class AdmissionsScreensTest extends TestCase
             'quotas' => [['value' => 'cet', 'label' => 'CET / Government', 'needs_approval' => false], ['value' => 'management', 'label' => 'Management', 'needs_approval' => true]],
             'statuses' => [['value' => 'submitted', 'label' => 'Submitted', 'final' => false], ['value' => 'offered', 'label' => 'Offered', 'final' => false]],
             'categories' => [['value' => 'GM', 'label' => 'General merit']],
+            'qualification_levels' => [['value' => 'sslc', 'label' => 'SSLC / 10th', 'document' => 'sslc_marks_card', 'document_label' => 'SSLC marks card'], ['value' => 'puc', 'label' => 'PUC / 12th', 'document' => 'puc_marks_card', 'document_label' => 'PUC marks card'], ['value' => 'degree', 'label' => 'Degree / graduation', 'document' => 'degree_marks_card', 'document_label' => 'Degree marks cards or consolidated marks card']],
+            'qualification_fields' => [['value' => 'board', 'label' => 'Board / university'], ['value' => 'institution', 'label' => 'School / college'], ['value' => 'register_number', 'label' => 'Register number'], ['value' => 'year_of_passing', 'label' => 'Year of passing'], ['value' => 'score', 'label' => 'Marks (percentage, CGPA or grade)']],
+            'score_types' => [['value' => 'percentage', 'label' => 'Percentage'], ['value' => 'cgpa', 'label' => 'CGPA'], ['value' => 'grade', 'label' => 'Grade']],
         ]])]);
     }
 
@@ -222,6 +225,92 @@ class AdmissionsScreensTest extends TestCase
 
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'request-correction') && $r['remarks'] === 'Upload a clear marks card');
         Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'delete-everything'));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function qualifications(): array
+    {
+        $all = ['board', 'institution', 'register_number', 'year_of_passing', 'score'];
+
+        return [
+            ['level' => 'sslc', 'label' => 'SSLC / 10th', 'required' => true, 'fields' => $all, 'document' => 'sslc_marks_card', 'document_label' => 'SSLC marks card'],
+            ['level' => 'puc', 'label' => 'PUC / 12th', 'required' => true, 'fields' => $all, 'document' => 'puc_marks_card', 'document_label' => 'PUC marks card'],
+        ];
+    }
+
+    public function test_admin_chooses_the_previous_education_a_cycle_asks_for(): void
+    {
+        Http::fake([
+            self::API.'academic-years*' => Http::response(['data' => [['id' => 'y1', 'name' => '2026-27']]]),
+            self::API.'admission-cycles*' => fn (Request $r) => $r->method() === 'POST' ? Http::response(['data' => $this->cycle()], 201) : Http::response(['data' => [$this->cycle()]]),
+        ]);
+
+        Livewire::test(Cycles::class)
+            ->call('openCreate')
+            ->assertSee('Ask for SSLC / 10th')->assertSee('Ask for Degree / graduation')->assertDontSee('Mandatory fields')
+            ->set('form.qualifications.sslc.asked', true)->set('form.qualifications.puc.asked', true)
+            ->assertSee('Mandatory fields')
+            ->set('form.qualifications.puc.required', false)->set('form.qualifications.puc.fields', ['board', 'score'])
+            ->set('form.academic_year_id', 'y1')->set('form.name', 'MCA 2026')->set('form.opens_on', '2026-11-01')->set('form.closes_on', '2026-12-15')
+            ->set('form.required_documents', 'Transfer certificate')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r['required_documents'] === ['transfer_certificate'] && $r['qualifications'] === [
+            ['level' => 'sslc', 'required' => true, 'fields' => ['board', 'institution', 'register_number', 'year_of_passing', 'score']],
+            ['level' => 'puc', 'required' => false, 'fields' => ['board', 'score']],
+        ]);
+    }
+
+    public function test_applicant_enters_each_qualification_and_sees_which_marks_card_to_upload(): void
+    {
+        $this->signIn(['permissions' => [], 'roles' => ['applicant']]);
+        $sslc = ['board' => 'KSEEB', 'institution' => 'Sri Vidya High School', 'register_number' => '2019 12345', 'year_of_passing' => 2022, 'score_type' => 'percentage', 'score' => '91.2'];
+        Http::fake([
+            self::API.'me/applications/a1' => Http::response(['data' => $this->application('draft', [
+                'qualifications' => $this->qualifications(), 'required_documents' => ['sslc_marks_card', 'puc_marks_card'], 'documents' => [],
+                'qualifying_percentage' => null, 'academic' => ['education' => ['sslc' => $sslc]],
+            ])]),
+        ]);
+
+        Livewire::test(MyApplication::class, ['application' => 'a1'])
+            ->assertSee('Previous education')->assertSee('SSLC / 10th')->assertSee('PUC / 12th')
+            ->assertSee('Upload: SSLC marks card')->assertSee('For your PUC / 12th details above')
+            ->assertSet('form.academic.education.sslc.register_number', '2019 12345')
+            ->set('form.academic.education.puc.board', 'Karnataka PUC')->set('form.academic.education.puc.year_of_passing', '2024')
+            ->set('form.academic.education.puc.score_type', 'grade')->set('form.academic.education.puc.score', 'A+')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'PUT'
+            && $r['academic']['education']['puc'] === ['board' => 'Karnataka PUC', 'year_of_passing' => 2024, 'score_type' => 'grade', 'score' => 'A+']
+            && $r['academic']['education']['sslc']['register_number'] === '2019 12345');
+    }
+
+    public function test_ai_reading_names_the_qualification_and_marks_each_field(): void
+    {
+        $education = ['sslc' => ['board' => 'KSEEB', 'institution' => 'Sri Vidya High School', 'register_number' => '201912345', 'year_of_passing' => 2022, 'score_type' => 'percentage', 'score' => '91.2']];
+        Http::fake([
+            self::API.'ai/status' => Http::response(['data' => ['configured' => true, 'documents' => true]]),
+            self::API.'ai/applications/a1/documents/d1/read' => Http::response(['data' => ['status' => 'done', 'message' => null, 'retry_after' => 0, 'result' => [
+                'document_type' => 'sslc_marks_card', 'kind' => 'sslc_marks_card', 'kind_label' => 'SSLC / 10th marks card', 'qualification' => 'SSLC / 10th', 'confidence' => 0.95, 'status' => 'checked', 'message' => null, 'legible' => true, 'notes' => '', 'mismatches' => 1, 'fields' => [
+                    ['field' => 'register_number', 'label' => 'Register number', 'typed' => '201912345', 'read' => '2019 12345', 'match' => true],
+                    ['field' => 'score', 'label' => 'Percentage', 'typed' => '91.2', 'read' => '88.4', 'match' => false],
+                    ['field' => 'institution', 'label' => 'School / college', 'typed' => null, 'read' => 'Sri Vidya', 'match' => null],
+                ]]]]),
+            self::API.'applications/a1' => Http::response(['data' => $this->application('submitted', [
+                'qualifications' => $this->qualifications(), 'academic' => ['education' => $education],
+                'documents' => [['id' => 'd1', 'document_type' => 'sslc_marks_card', 'file_id' => '01JBXFILE00000000000000001', 'file_name' => 'sslc.pdf', 'status' => 'pending', 'remarks' => null, 'verified_at' => null]],
+            ])]),
+        ]);
+
+        Livewire::test(DeskShow::class, ['application' => 'a1'])
+            ->assertSee('Previous education')->assertSee('Sri Vidya High School')->assertSee('91.2%')->assertSee('SSLC marks card')
+            ->call('readDocument', 'd1')
+            ->assertSee('Compared with the SSLC / 10th details')->assertSee('Entered for SSLC / 10th')
+            ->assertSee('1 of 2 checked fields match; 1 differ.')->assertSee('Matches')->assertSee('Differs')->assertSee('Not entered');
     }
 
     public function test_applicant_applies_from_an_open_cycle(): void

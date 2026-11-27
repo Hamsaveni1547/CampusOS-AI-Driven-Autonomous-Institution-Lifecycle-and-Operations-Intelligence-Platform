@@ -41,6 +41,7 @@
         @if ($aiCheck)
             <div class="mb-4 flex flex-wrap items-center gap-2">
                 <x-ui.badge>{{ __('Looks like: :k', ['k' => $aiCheck['kind_label'] ?? \App\Support\Format::label($aiCheck['kind'])]) }}@isset($aiCheck['confidence']) · {{ (int) round($aiCheck['confidence'] * 100) }}%@endisset</x-ui.badge>
+                @if ($aiCheck['qualification'] ?? null)<x-ui.badge tone="info">{{ __('Compared with the :q details', ['q' => $aiCheck['qualification']]) }}</x-ui.badge>@endif
                 @if (! $aiCheck['legible'])<x-ui.badge tone="warning">{{ __('Hard to read') }}</x-ui.badge>@endif
                 @if (($aiCheck['status'] ?? null) === 'wrong_document')
                     <x-ui.badge tone="danger">{{ __('Wrong document') }}</x-ui.badge>
@@ -54,10 +55,12 @@
                 <x-ui.alert class="mb-3" :tone="($aiCheck['status'] ?? '') === 'wrong_document' ? 'danger' : 'warning'">{{ $aiCheck['message'] }}</x-ui.alert>
             @endif
             @if ($aiCheck['fields'] !== [])
+            @php($matched = collect($aiCheck['fields'])->where('match', true)->count())
+            <p class="mb-2 text-xs text-ink-muted">{{ __(':m of :n checked fields match; :d differ.', ['m' => $matched, 'n' => collect($aiCheck['fields'])->whereNotNull('match')->count(), 'd' => $aiCheck['mismatches']]) }}</p>
             <div class="overflow-x-auto rounded-lg border border-line">
                 <table class="w-full text-sm">
                     <thead class="bg-surface-muted text-left text-xs text-ink-muted">
-                        <tr><th class="px-3 py-2">{{ __('Field') }}</th><th class="px-3 py-2">{{ __('Typed in form') }}</th><th class="px-3 py-2">{{ __('Read from document') }}</th><th class="px-3 py-2"><span class="sr-only">{{ __('Result') }}</span></th></tr>
+                        <tr><th class="px-3 py-2">{{ __('Field') }}</th><th class="px-3 py-2">{{ ($aiCheck['qualification'] ?? null) ? __('Entered for :q', ['q' => $aiCheck['qualification']]) : __('Typed in form') }}</th><th class="px-3 py-2">{{ __('Read from document') }}</th><th class="px-3 py-2"><span class="sr-only">{{ __('Result') }}</span></th></tr>
                     </thead>
                     <tbody>
                         @foreach ($aiCheck['fields'] as $row)
@@ -66,8 +69,9 @@
                                 <td class="px-3 py-2 text-ink-muted">{{ $row['typed'] ?? '—' }}</td>
                                 <td class="px-3 py-2 text-ink">{{ $row['read'] ?? '—' }}</td>
                                 <td class="px-3 py-2">
-                                    @if ($row['match'] === true)<x-ui.icon name="circle-check" class="size-4 text-success" /><span class="sr-only">{{ __('Matches') }}</span>
-                                    @elseif ($row['match'] === false)<span class="text-xs font-medium text-danger">{{ __('Differs') }}</span>@endif
+                                    @if ($row['match'] === true)<span class="inline-flex items-center gap-1 text-xs font-medium text-success"><x-ui.icon name="circle-check" class="size-3.5" />{{ __('Matches') }}</span>
+                                    @elseif ($row['match'] === false)<span class="inline-flex items-center gap-1 text-xs font-medium text-danger"><x-ui.icon name="circle-x" class="size-3.5" />{{ __('Differs') }}</span>
+                                    @else<span class="text-xs text-ink-subtle">{{ $row['typed'] === null ? __('Not entered') : __('Not on document') }}</span>@endif
                                 </td>
                             </tr>
                         @endforeach

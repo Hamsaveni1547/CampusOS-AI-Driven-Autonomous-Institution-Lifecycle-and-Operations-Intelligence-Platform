@@ -52,7 +52,29 @@
                     <x-ui.date-picker :label="__('Applications close')" wire:model="form.closes_on" />
                     <x-ui.input :label="__('Application fee')" type="number" min="0" step="0.01" wire:model="form.application_fee" prefix="₹" />
                 </div>
-                <x-ui.input :label="__('Required documents')" wire:model="form.required_documents" optional :hint="__('Comma separated, e.g. marks card, transfer certificate, category certificate')" />
+                <x-ui.fieldset columns="1" :legend="__('Previous education')" :description="__('What applicants must enter for each qualification. The marks card of each required qualification is asked for automatically.')">
+                    <div class="space-y-3">
+                        @foreach ($levels as $level => $levelLabel)
+                            <div wire:key="ql-{{ $level }}" class="rounded-lg border border-line p-3">
+                                <div class="flex flex-wrap items-center justify-between gap-3">
+                                    <x-ui.checkbox wire:model.live="form.qualifications.{{ $level }}.asked" :label="__('Ask for :q', ['q' => $levelLabel])" />
+                                    @if ($form['qualifications'][$level]['asked'] ?? false)
+                                        <x-ui.switch wire:model="form.qualifications.{{ $level }}.required" :label="__('Required')" />
+                                    @endif
+                                </div>
+                                @if ($form['qualifications'][$level]['asked'] ?? false)
+                                    <p class="mb-1.5 mt-3 text-xs font-medium text-ink-muted">{{ __('Mandatory fields') }}</p>
+                                    <div class="grid gap-1.5 sm:grid-cols-2">
+                                        @foreach ($qualificationFields as $field => $fieldLabel)
+                                            <x-ui.checkbox wire:key="qf-{{ $level }}-{{ $field }}" wire:model="form.qualifications.{{ $level }}.fields" value="{{ $field }}" :label="$fieldLabel" />
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </x-ui.fieldset>
+                <x-ui.input :label="__('Other required documents')" wire:model="form.required_documents" optional :hint="__('Comma separated, e.g. transfer certificate, Aadhaar, category certificate. Marks cards of the qualifications above are added automatically.')" />
                 <x-ui.textarea :label="__('Instructions for applicants')" wire:model="form.instructions" rows="4" optional />
                 @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
             </form>

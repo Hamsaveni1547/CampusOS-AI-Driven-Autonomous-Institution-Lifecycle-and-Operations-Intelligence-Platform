@@ -44,11 +44,39 @@
                 </div>
             </x-ui.card>
 
+            @if ($qualifications !== [])
+                <x-ui.card :title="__('Previous education')" :description="__('Enter each qualification exactly as printed on its marks card, then upload that marks card below. Your details are checked against the uploaded card.')">
+                    <div class="space-y-6">
+                        @foreach ($qualifications as $q)
+                            <section wire:key="edu-{{ $q['level'] }}" class="border-t border-line pt-5 first:border-t-0 first:pt-0">
+                                <div class="mb-3 flex flex-wrap items-center gap-2">
+                                    <h3 class="text-sm font-semibold text-ink">{{ $q['label'] }}</h3>
+                                    <x-ui.badge size="sm" :tone="$q['required'] ? 'primary' : 'neutral'">{{ $q['required'] ? __('Required') : __('If you have it') }}</x-ui.badge>
+                                    <span class="flex items-center gap-1 text-xs text-ink-muted"><x-ui.icon name="paperclip" class="size-3.5" />{{ __('Upload: :d', ['d' => $q['document_label']]) }}</span>
+                                </div>
+                                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                    <x-ui.input :label="$qualificationFields['board'] ?? __('Board / university')" wire:model="form.academic.education.{{ $q['level'] }}.board" :optional="! in_array('board', $q['fields'], true)" />
+                                    <x-ui.input :label="$qualificationFields['institution'] ?? __('School / college')" wire:model="form.academic.education.{{ $q['level'] }}.institution" :optional="! in_array('institution', $q['fields'], true)" />
+                                    <x-ui.input :label="$qualificationFields['register_number'] ?? __('Register number')" wire:model="form.academic.education.{{ $q['level'] }}.register_number" :optional="! in_array('register_number', $q['fields'], true)" />
+                                    <x-ui.input type="number" min="1970" :label="$qualificationFields['year_of_passing'] ?? __('Year of passing')" wire:model="form.academic.education.{{ $q['level'] }}.year_of_passing" :optional="! in_array('year_of_passing', $q['fields'], true)" />
+                                    <x-ui.select :label="__('Marks given as')" wire:model="form.academic.education.{{ $q['level'] }}.score_type" :options="$scoreTypes" />
+                                    <x-ui.input :label="__('Marks')" wire:model="form.academic.education.{{ $q['level'] }}.score" :optional="! in_array('score', $q['fields'], true)" :hint="__('e.g. 86.4 for a percentage, 8.2 for CGPA, A+ for a grade')" />
+                                </div>
+                            </section>
+                        @endforeach
+                    </div>
+                </x-ui.card>
+            @endif
+
             <x-ui.card :title="__('Academic record')">
                 <div class="grid gap-4 sm:grid-cols-3">
-                    <x-ui.input :label="__('Qualifying exam %')" type="number" min="0" max="100" step="0.01" wire:model="form.academic.percentage" required :hint="$application['seat']['min_percentage'] ? __('Minimum :p%', ['p' => $application['seat']['min_percentage']]) : null" />
-                    <x-ui.input :label="__('Board / university')" wire:model="form.academic.board" />
-                    <x-ui.input :label="__('Year of passing')" type="number" wire:model="form.academic.year_of_passing" />
+                    @if ($qualifications !== [])
+                        <x-ui.input :label="__('Qualifying exam %')" type="number" min="0" max="100" step="0.01" wire:model="form.academic.percentage" optional :hint="__('Leave empty to use the percentage of your highest qualification above.').($application['seat']['min_percentage'] ? ' '.__('Minimum :p%', ['p' => $application['seat']['min_percentage']]) : '')" />
+                    @else
+                        <x-ui.input :label="__('Qualifying exam %')" type="number" min="0" max="100" step="0.01" wire:model="form.academic.percentage" required :hint="$application['seat']['min_percentage'] ? __('Minimum :p%', ['p' => $application['seat']['min_percentage']]) : null" />
+                        <x-ui.input :label="__('Board / university')" wire:model="form.academic.board" />
+                        <x-ui.input :label="__('Year of passing')" type="number" wire:model="form.academic.year_of_passing" />
+                    @endif
                     <x-ui.input :label="__('Entrance exam')" wire:model="form.entrance.exam" optional :hint="__('e.g. KCET, COMEDK')" />
                     <x-ui.input :label="__('Rank')" type="number" min="1" wire:model="form.entrance.rank" optional />
                     <x-ui.input :label="__('Allotment number')" wire:model="form.entrance.allotment_no" optional />
@@ -60,7 +88,8 @@
                     @php($document = $uploaded->get($type))
                     <div wire:key="up-{{ $type }}" class="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3 last:border-0">
                         <div class="min-w-0 flex-1">
-                            <p class="text-sm font-medium text-ink">{{ \App\Support\Format::label($type) }}</p>
+                            <p class="text-sm font-medium text-ink">{{ $documentLabels[$type]['label'] ?? \App\Support\Format::label($type) }}</p>
+                            @isset($documentLabels[$type])<p class="text-xs text-ink-muted">{{ __('For your :q details above', ['q' => $documentLabels[$type]['for']]) }}</p>@endisset
                             @if ($document)
                                 <a href="{{ route('files.download', $document['file_id']) }}" target="_blank" rel="noopener" class="text-xs text-primary-ink hover:underline">{{ $document['file_name'] }}</a>
                                 @if ($document['remarks'])<p class="text-xs text-danger">{{ $document['remarks'] }}</p>@endif

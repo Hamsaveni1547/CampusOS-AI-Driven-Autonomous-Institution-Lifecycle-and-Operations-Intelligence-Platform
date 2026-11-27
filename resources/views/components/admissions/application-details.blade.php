@@ -10,6 +10,10 @@
     $academic = $application['academic'] ?? [];
     $entrance = $application['entrance'] ?? [];
     $uploaded = collect($application['documents'] ?? [])->keyBy('document_type');
+    $education = (array) ($academic['education'] ?? []);
+    $qualifications = (array) ($application['qualifications'] ?? []);
+    $documentLabels = collect($qualifications)->pluck('document_label', 'document')->all();
+    $scoreLabels = ['percentage' => '%', 'cgpa' => ' CGPA', 'grade' => ''];
 @endphp
 <div class="space-y-6">
     <x-ui.card :title="__('Programme')">
@@ -33,6 +37,31 @@
         ]" />
     </x-ui.card>
 
+    @if ($qualifications !== [])
+        <x-ui.card :title="__('Previous education')" :padding="false">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-surface-muted text-left text-xs text-ink-muted">
+                        <tr><th class="px-4 py-2">{{ __('Qualification') }}</th><th class="px-4 py-2">{{ __('Board / university') }}</th><th class="px-4 py-2">{{ __('School / college') }}</th><th class="px-4 py-2">{{ __('Register number') }}</th><th class="px-4 py-2">{{ __('Year') }}</th><th class="px-4 py-2">{{ __('Marks') }}</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($qualifications as $q)
+                            @php($e = (array) ($education[$q['level']] ?? []))
+                            <tr wire:key="ed-{{ $q['level'] }}" class="border-t border-line">
+                                <td class="px-4 py-2 font-medium text-ink">{{ $q['label'] }}@unless ($q['required'])<span class="block text-xs font-normal text-ink-muted">{{ __('optional') }}</span>@endunless</td>
+                                <td class="px-4 py-2">{{ $e['board'] ?? '—' }}</td>
+                                <td class="px-4 py-2">{{ $e['institution'] ?? '—' }}</td>
+                                <td class="px-4 py-2 tabular">{{ $e['register_number'] ?? '—' }}</td>
+                                <td class="px-4 py-2 tabular">{{ $e['year_of_passing'] ?? '—' }}</td>
+                                <td class="px-4 py-2 tabular">{{ isset($e['score']) ? $e['score'].($scoreLabels[$e['score_type'] ?? 'percentage'] ?? '') : '—' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </x-ui.card>
+    @endif
+
     <x-ui.card :title="__('Academic record')">
         <x-ui.description-list :items="[
             __('Qualifying exam %') => $application['qualifying_percentage'],
@@ -49,7 +78,7 @@
             @php($document = $uploaded->get($type))
             <div wire:key="doc-{{ $type }}" class="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3 last:border-0">
                 <div class="min-w-0 flex-1">
-                    <p class="text-sm font-medium text-ink">{{ \App\Support\Format::label($type) }}</p>
+                    <p class="text-sm font-medium text-ink">{{ $documentLabels[$type] ?? \App\Support\Format::label($type) }}</p>
                     @if ($document)
                         <a href="{{ route('files.download', $document['file_id']) }}" target="_blank" rel="noopener" class="text-xs text-primary-ink hover:underline">{{ $document['file_name'] }}</a>
                         @if ($document['remarks'])<p class="text-xs text-danger">{{ $document['remarks'] }}</p>@endif

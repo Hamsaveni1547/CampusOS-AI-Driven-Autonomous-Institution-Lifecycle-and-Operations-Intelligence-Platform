@@ -5,6 +5,7 @@ namespace App\Livewire\Admissions\MyApplications;
 use App\Livewire\Concerns\InteractsWithApi;
 use App\Support\AiFeatures;
 use App\Support\Lookups;
+use Illuminate\Support\Arr;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -58,7 +59,14 @@ class Show extends Component
             'category' => (string) $application['category'],
             'personal' => array_merge(['full_name' => $application['applicant']['name'], 'date_of_birth' => '', 'gender' => '', 'address' => ''], $application['personal']),
             'guardian' => array_merge(['name' => '', 'phone' => ''], $application['guardian']),
-            'academic' => array_merge(['percentage' => (string) $application['qualifying_percentage'], 'board' => '', 'year_of_passing' => ''], $application['academic']),
+            'academic' => [
+                ...array_merge(['percentage' => (string) $application['qualifying_percentage'], 'board' => '', 'year_of_passing' => ''], $application['academic']),
+                // One block per qualification the cycle asks for (SSLC, PUC, degree).
+                'education' => collect($application['qualifications'] ?? [])->mapWithKeys(fn (array $q) => [$q['level'] => array_merge(
+                    ['board' => '', 'institution' => '', 'register_number' => '', 'year_of_passing' => '', 'score_type' => 'percentage', 'score' => ''],
+                    array_map(fn ($v) => (string) $v, (array) ($application['academic']['education'][$q['level']] ?? [])),
+                )])->all(),
+            ],
             'entrance' => array_merge(['exam' => '', 'rank' => '', 'allotment_no' => ''], $application['entrance']),
         ];
     }
@@ -71,7 +79,17 @@ class Show extends Component
     private function payload(): array
     {
         $clean = fn (array $section): array => array_filter($section, fn ($value) => $value !== '' && $value !== null);
-        $academic = $clean($this->form['academic']);
+        $academic = $clean(Arr::except($this->form['academic'], 'education'));
+        $education = collect((array) ($this->form['academic']['education'] ?? []))
+            ->map(fn (array $entry) => $clean($entry))
+            ->map(fn (array $entry) => isset($entry['year_of_passing']) ? [...$entry, 'year_of_passing' => (int) $entry['year_of_passing']] : $entry)
+            // A qualification with only its default score type is not entered yet.
+            ->filter(fn (array $entry) => array_keys($entry) !== ['score_type'])
+            ->all();
+
+        if ($education !== []) {
+            $academic['education'] = $education;
+        }
         $entrance = $clean($this->form['entrance']);
 
         foreach (['percentage' => 'float', 'year_of_passing' => 'int'] as $key => $type) {
@@ -99,7 +117,7 @@ class Show extends Component
     private function fieldMap(): array
     {
         return collect(['personal', 'guardian', 'academic', 'entrance'])
-            ->flatMap(fn (string $section) => collect(array_keys($this->form[$section]))->mapWithKeys(fn ($key) => [$section.'.'.$key => 'form.'.$section.'.'.$key]))
+            ->flatMap(fn (string $section) => collect(array_keys($this->form[$section]))->reject(fn ($key) => $key === 'education')->mapWithKeys(fn ($key) => [$section.'.'.$key => 'form.'.$section.'.'.$key]))
             ->put('category', 'form.category')
             ->all();
     }
@@ -111,6 +129,8 @@ class Show extends Component
             'form.personal.date_of_birth' => 'nullable|date|before:-14 years',
             'form.academic.percentage' => 'nullable|numeric|min:0|max:100',
             'form.academic.year_of_passing' => 'nullable|integer|min:1980',
+            'form.academic.education.*.year_of_passing' => 'nullable|integer|min:1970|max:'.(now()->year + 1),
+            'form.academic.education.*.score' => 'nullable|string|max:10',
             'form.guardian.phone' => ['nullable', 'regex:/^\+?[0-9]{10,15}$/'],
             'form.entrance.rank' => 'nullable|integer|min:1',
         ]);
@@ -245,6 +265,11 @@ class Show extends Component
             'quotas' => $lookups->admissionOptions('quotas'),
             'categories' => $lookups->admissionOptions('categories'),
             'uploaded' => collect($application['documents'])->keyBy('document_type'),
+            'qualifications' => (array) ($application['qualifications'] ?? []),
+            'qualificationFields' => $lookups->admissionOptions('qualification_fields'),
+            'scoreTypes' => $lookups->admissionOptions('score_types'),
+            // What each document is for: the marks card of a qualification, or the admin's own list.
+            'documentLabels' => collect($application['qualifications'] ?? [])->mapWithKeys(fn (array $q) => [$q['document'] => ['label' => $q['document_label'], 'for' => $q['label']]])->all(),
         ])->title($application['seat']['programme']['name'] ?? __('Application'));
     }
 }
