@@ -47,7 +47,7 @@ class NavigationByRoleTest extends TestCase
                 'HR & payroll' => ['Staff'],
                 'Campus' => ['Room bookings', 'Assets'],
                 'Insights' => ['Reports', 'Feedback surveys', 'Feedback mood', 'Timetable views'],
-                'Academic setup' => ['Timetables', 'Courses', 'Syllabus', 'Curricula', 'Course offerings', 'Periods'],
+                'Academic setup' => ['Timetables', 'Courses', 'Syllabus', 'Curricula', 'Course offerings', 'Faculty allocation', 'Sections & lab batches', 'Periods'],
             ]],
             'accounts' => ['finance_officer', [
                 'Home' => self::HOME, 'My campus' => self::CAMPUS, 'Me' => self::ME,

@@ -1,6 +1,6 @@
 {{--
-    Published week grouped by day.
-    <x-timetable.week :entries="$week['entries']" show="section|teacher|room" />
+    Published week grouped by day. Labs of one lab batch name the batch.
+    <x-timetable.week :entries="$week['entries']" show="section|teacher|room|lab_batch" />
 --}}
 @props(['entries' => [], 'show' => 'teacher'])
 @php
@@ -21,6 +21,7 @@
                             <p class="text-xs text-ink-muted">
                                 {{ collect([
                                     $show !== 'section' ? $period['section'] : null,
+                                    ($period['lab_batch'] ?? null) ? __('Batch :name', ['name' => $period['lab_batch']['name']]) : null,
                                     $show !== 'teacher' ? ($period['teacher']['name'] ?? null) : null,
                                     $show !== 'room' ? ($period['room']['code'] ?? null) : null,
                                     $period['component'] !== 'theory' ? \App\Support\Format::label($period['component']) : null,

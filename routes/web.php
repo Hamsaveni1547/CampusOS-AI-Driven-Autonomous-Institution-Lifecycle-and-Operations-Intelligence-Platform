@@ -112,6 +112,7 @@ Route::middleware(['campus.auth'])->group(function (): void {
 
         Route::get('files/{file}/download', FileDownloadController::class)->where('file', '[0-9A-Za-z]{26}')->name('files.download');
         Route::get('documents/{type}/{id}.pdf', DocumentDownloadController::class)->where(['type' => 'receipt|payslip|hall-ticket|grade-card|question-paper|answer-key|exam-timetable', 'id' => '[0-9A-Za-z]{26}'])->name('documents.pdf');
+        Route::get('documents/{type}.pdf', DocumentDownloadController::class)->where('type', 'student-list|timetable')->name('documents.list-pdf');
 
         // Academic structure: lists are open to members; changes need the manage permission.
         Route::livewire('departments', Academic\Departments\Index::class)->name('departments.index');
@@ -152,6 +153,8 @@ Route::middleware(['campus.auth'])->group(function (): void {
             Route::livewire('curricula/{curriculum}', Academics\Curricula\Show::class)->name('curricula.show');
             Route::livewire('course-offerings', Academics\Offerings\Index::class)->name('course-offerings.index');
             Route::livewire('faculty-workload', Academics\Workload::class)->name('faculty-workload.index');
+            Route::livewire('faculty-allocation', Academics\FacultyAllocation::class)->middleware('permission:academics.allocations.manage')->name('faculty-allocation.index');
+            Route::livewire('section-plan', Academics\SectionPlan::class)->middleware('permission:academics.allocations.manage')->name('section-plan.index');
             Route::livewire('syllabus', Academics\Syllabus\Index::class)->name('syllabus.index');
             Route::livewire('syllabus/upload', Academics\Syllabus\Upload::class)->middleware('permission:academics.courses.manage')->name('syllabus.upload');
             Route::livewire('syllabus/{document}', Academics\Syllabus\Show::class)->name('syllabus.show');

@@ -181,6 +181,8 @@ return [
             ['label' => 'Syllabus', 'route' => 'syllabus.index', 'icon' => 'file-text', 'permissions' => ['academics.catalogue.view'], 'keywords' => 'syllabus pdf upload modules co po'],
             ['label' => 'Curricula', 'route' => 'curricula.index', 'icon' => 'scroll-text', 'permissions' => ['academics.curriculum.manage', 'academics.curriculum.approve'], 'keywords' => 'scheme regulation'],
             ['label' => 'Course offerings', 'route' => 'course-offerings.index', 'icon' => 'clipboard-list', 'permissions' => ['academics.offerings.manage', 'academics.allocations.manage'], 'keywords' => 'allocation faculty workload'],
+            ['label' => 'Faculty allocation', 'route' => 'faculty-allocation.index', 'icon' => 'user-plus', 'permissions' => ['academics.allocations.manage'], 'keywords' => 'allocate teacher faculty subject section lab batch'],
+            ['label' => 'Sections & lab batches', 'route' => 'section-plan.index', 'icon' => 'split', 'permissions' => ['academics.allocations.manage'], 'keywords' => 'section strength lab batch students split'],
             ['label' => 'Periods', 'route' => 'periods.index', 'icon' => 'clock', 'permissions' => ['timetable.manage'], 'keywords' => 'slot template bell'],
             ['label' => 'Academic years', 'route' => 'academic-years.index', 'icon' => 'calendar-check', 'permissions' => ['institution.calendar.manage'], 'keywords' => 'terms semesters'],
             ['label' => 'Departments', 'route' => 'departments.index', 'icon' => 'building-2', 'permissions' => ['institution.departments.manage']],

@@ -18,7 +18,7 @@
     @if ($timetable['clashes'] !== [])
         <x-ui.alert class="mb-6" tone="danger" :title="__('Clashes to fix before publishing')">
             @foreach ($timetable['clashes'] as $clash)
-                <p wire:key="lp1-{{ $loop->index }}">{{ $days[$clash['day_of_week']] ?? $clash['day_of_week'] }} {{ $clash['slot'] }}: {{ $clash['kind'] === 'teacher' ? __('teacher also booked for :with', ['with' => $clash['with']]) : __('room also booked for :with', ['with' => $clash['with']]) }}</p>
+                <p wire:key="lp1-{{ $loop->index }}">{{ $days[$clash['day_of_week']] ?? $clash['day_of_week'] }} {{ $clash['slot'] }}: {{ match ($clash['kind']) { 'teacher' => __('teacher also booked for :with', ['with' => $clash['with']]), 'lab_time' => __(':with (same semester) has a lab at the same time', ['with' => $clash['with']]), default => __('room also booked for :with', ['with' => $clash['with']]) } }}</p>
             @endforeach
         </x-ui.alert>
     @endif
@@ -41,17 +41,25 @@
                     <tr wire:key="d-{{ $day }}">
                         <th class="border-b border-line px-3 py-2 text-left text-xs font-semibold text-ink">{{ $dayLabel }}</th>
                         @foreach ($timetable['slots'] as $slot)
-                            @php($entry = $grid->get($day.'-'.$slot['id']))
+                            @php($cellEntries = $grid->get($day.'-'.$slot['id'], collect()))
+                            @php($batchPeriod = $cellEntries->isNotEmpty() && $cellEntries->every(fn ($e) => ($e['lab_batch'] ?? null) !== null))
                             <td wire:key="c-{{ $day }}-{{ $slot['id'] }}" @class(['h-16 border-b border-l border-line p-1 align-top', 'bg-surface-muted/50' => $slot['is_break']])>
                                 @if ($slot['is_break'])
                                     <span class="block text-center text-xs text-ink-subtle">{{ $slot['label'] }}</span>
-                                @elseif ($entry)
-                                    <button type="button" @if ($can['manage']) wire:click="openCell({{ $day }}, '{{ $slot['id'] }}')" @endif
-                                        @class(['h-full w-full rounded-md px-2 py-1 text-left', 'bg-primary-soft hover:ring-1 hover:ring-primary' => ! in_array($entry['id'], $clashIds, true), 'bg-danger-soft ring-1 ring-danger' => in_array($entry['id'], $clashIds, true), 'cursor-default' => ! $can['manage']])>
-                                        <span class="flex items-center justify-between gap-1 font-mono text-xs font-semibold text-primary-ink">{{ $entry['course']['code'] }}@if ($entry['is_locked'] ?? false)<x-ui.icon name="lock" class="size-3" :label="__('Locked')" />@endif</span>
-                                        <span class="block truncate text-xs text-ink">{{ $entry['teacher']['name'] ?? __('No teacher') }}</span>
-                                        <span class="block text-[11px] text-ink-muted">{{ $entry['room']['code'] ?? '' }}@if ($entry['component'] !== 'theory') · {{ \App\Support\Format::label($entry['component']) }}@endif</span>
-                                    </button>
+                                @elseif ($cellEntries->isNotEmpty())
+                                    <div class="space-y-1">
+                                        @foreach ($cellEntries as $entry)
+                                            <button type="button" wire:key="ce-{{ $entry['id'] }}" @if ($can['manage']) wire:click="openCell({{ $day }}, '{{ $slot['id'] }}', '{{ $entry['id'] }}')" @endif
+                                                @class(['w-full rounded-md px-2 py-1 text-left', 'h-full' => ! $batchPeriod, 'bg-primary-soft hover:ring-1 hover:ring-primary' => ! in_array($entry['id'], $clashIds, true), 'bg-danger-soft ring-1 ring-danger' => in_array($entry['id'], $clashIds, true), 'cursor-default' => ! $can['manage']])>
+                                                <span class="flex items-center justify-between gap-1 font-mono text-xs font-semibold text-primary-ink">{{ ($entry['lab_batch']['name'] ?? null) ? $entry['lab_batch']['name'].' · ' : '' }}{{ $entry['course']['code'] }}@if ($entry['is_locked'] ?? false)<x-ui.icon name="lock" class="size-3" :label="__('Locked')" />@endif</span>
+                                                <span class="block truncate text-xs text-ink">{{ $entry['teacher']['name'] ?? __('No teacher') }}</span>
+                                                <span class="block text-[11px] text-ink-muted">{{ $entry['room']['code'] ?? '' }}@if ($entry['component'] !== 'theory') · {{ \App\Support\Format::label($entry['component']) }}@endif</span>
+                                            </button>
+                                        @endforeach
+                                        @if ($can['manage'] && $batchPeriod && $cellEntries->count() < count($batchOptions))
+                                            <button type="button" wire:click="openCell({{ $day }}, '{{ $slot['id'] }}', null, true)" class="w-full rounded-md border border-dashed border-line px-2 py-0.5 text-[11px] text-ink-muted hover:bg-surface-muted hover:text-ink">{{ __('+ lab for another batch') }}</button>
+                                        @endif
+                                    </div>
                                 @elseif ($can['manage'])
                                     <button type="button" wire:click="openCell({{ $day }}, '{{ $slot['id'] }}')" class="flex h-full w-full items-center justify-center rounded-md text-ink-subtle hover:bg-surface-muted hover:text-ink" aria-label="{{ __('Add class') }}"><x-ui.icon name="plus" /></button>
                                 @endif
@@ -80,7 +88,16 @@
                 <x-ui.select :label="__('Course')" wire:model.live="cell.offering_section_id" :options="$classOptions" :placeholder="__('Choose')" required />
                 <x-ui.select :label="__('Teacher')" wire:model="cell.employee_id" :options="$teacherOptions" :placeholder="__('Allocated teacher')" optional />
                 <x-ui.combobox :label="__('Room')" wire:model="cell.room_id" :options="$rooms" optional />
-                <x-ui.select :label="__('Part')" wire:model="cell.component" :options="['theory' => __('Theory'), 'lab' => __('Lab'), 'tutorial' => __('Tutorial')]" />
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <x-ui.select :label="__('Part')" wire:model.live="cell.component" :options="['theory' => __('Theory'), 'lab' => __('Lab'), 'tutorial' => __('Tutorial')]" />
+                    @if ($batchOptions !== [] && $cell['component'] === 'lab')
+                        <x-ui.select :label="__('Lab batch')" wire:model="cell.lab_batch_id" :options="$batchOptions" :placeholder="__('Whole section')" optional :hint="__('Batches have their labs in the same period.')" />
+                    @endif
+                </div>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <x-ui.select :label="__('Day')" wire:model="cell.day_of_week" :options="$days" required :hint="$entryId ? __('Change to move the class.') : null" />
+                    <x-ui.select :label="__('Period')" wire:model="cell.time_slot_id" :options="$slotOptions" required />
+                </div>
                 @if ($this->errorFrom('saveCell'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
             </form>
             <x-slot:footer>

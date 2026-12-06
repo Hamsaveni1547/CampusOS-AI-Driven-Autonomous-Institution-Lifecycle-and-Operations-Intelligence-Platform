@@ -9,7 +9,8 @@
     <x-ui.table loading="term,department" :empty="($report['faculty'] ?? []) === []">
         <x-slot:head>
             <x-ui.th>{{ __('Teacher') }}</x-ui.th>
-            <x-ui.th>{{ __('Hours / week') }}</x-ui.th>
+            <x-ui.th>{{ __('Allocated / week') }}</x-ui.th>
+            <x-ui.th>{{ __('In timetables') }}</x-ui.th>
             <x-ui.th>{{ __('Classes') }}</x-ui.th>
         </x-slot:head>
         @foreach ($report['faculty'] ?? [] as $row)
@@ -18,9 +19,14 @@
                     <a href="{{ route('staff.show', $row['employee_id']) }}" wire:navigate class="font-medium text-ink hover:underline">{{ $row['name'] }}</a>
                     <p class="text-xs text-ink-muted">{{ $row['department'] ?? '—' }}</p>
                 </x-ui.td>
-                <x-ui.td :label="__('Hours / week')">
-                    <span @class(['font-semibold', 'text-danger' => $row['over_limit']])>{{ $row['weekly_hours'] }}</span>
+                <x-ui.td :label="__('Allocated / week')">
+                    <span @class(['font-semibold', 'text-danger' => $row['over_limit']])>{{ $row['weekly_hours'] }}</span>@if ($row['limit'] ?? null)<span class="text-ink-muted"> / {{ $row['limit'] }}</span>@endif
                     @if ($row['over_limit'])<x-ui.badge size="sm" tone="danger">{{ __('Over limit') }}</x-ui.badge>@endif
+                    @if ($row['overridden'] ?? false)<x-ui.badge size="sm" tone="warning">{{ __('Allowed over limit') }}</x-ui.badge>@endif
+                </x-ui.td>
+                <x-ui.td :label="__('In timetables')">
+                    {{ __(':n periods', ['n' => $row['timetabled'] ?? 0]) }}
+                    <p @class(['text-xs', 'text-danger' => $row['over_daily'] ?? false, 'text-ink-muted' => ! ($row['over_daily'] ?? false)])>{{ __('busiest day :n', ['n' => $row['busiest_day'] ?? 0]) }}@if ($row['daily_limit'] ?? null) / {{ $row['daily_limit'] }}@endif</p>
                 </x-ui.td>
                 <x-ui.td :label="__('Classes')">
                     <div class="flex flex-wrap gap-1">

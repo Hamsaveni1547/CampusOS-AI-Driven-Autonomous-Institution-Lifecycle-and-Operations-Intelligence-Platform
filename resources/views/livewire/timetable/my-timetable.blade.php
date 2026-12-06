@@ -28,7 +28,7 @@
             <x-timetable.day :periods="$data['today']" />
         </x-ui.card>
 
-        <h2 class="mb-3 text-base font-semibold text-ink">{{ __('Week') }}</h2>
+        <h2 class="mb-3 text-base font-semibold text-ink">{{ __('Week') }}@if ($data['lab_batch'] ?? null) <span class="font-normal text-ink-muted">· {{ __('your lab batch :name', ['name' => $data['lab_batch']]) }}</span>@endif</h2>
         <x-timetable.week :entries="$data['week']['entries'] ?? []" :show="$data['as'] === 'student' ? 'section' : 'teacher'" />
     @endif
 </div>

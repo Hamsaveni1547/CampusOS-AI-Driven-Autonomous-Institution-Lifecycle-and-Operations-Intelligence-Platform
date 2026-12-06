@@ -21,8 +21,8 @@ class Builder extends Component
 
     public ?string $entryId = null;
 
-    /** @var array<string, mixed> */
-    public array $cell = ['day_of_week' => 1, 'time_slot_id' => '', 'offering_section_id' => '', 'employee_id' => '', 'room_id' => '', 'component' => 'theory'];
+    /** @var array<string, mixed> day and period can be changed to move the class; lab_batch_id empty = whole section */
+    public array $cell = ['day_of_week' => 1, 'time_slot_id' => '', 'offering_section_id' => '', 'employee_id' => '', 'room_id' => '', 'component' => 'theory', 'lab_batch_id' => ''];
 
     public function mount(string $timetable): void
     {
@@ -35,9 +35,14 @@ class Builder extends Component
         return (array) $this->api()->get('timetables/'.$this->timetableId)->data();
     }
 
-    public function openCell(int $day, string $slotId): void
+    /**
+     * Open a period: an existing class (`$entryId`, or the only class there), or a new one. `$batch` = start a lab
+     * for one lab batch in a period where other batches already have theirs.
+     */
+    public function openCell(int $day, string $slotId, ?string $entryId = null, bool $batch = false): void
     {
-        $existing = collect($this->timetable()['entries'])->first(fn (array $entry) => $entry['day_of_week'] === $day && $entry['slot_id'] === $slotId);
+        $entries = collect($this->timetable()['entries'])->filter(fn (array $entry) => $entry['day_of_week'] === $day && $entry['slot_id'] === $slotId);
+        $existing = $batch ? null : ($entryId !== null ? $entries->firstWhere('id', $entryId) : ($entries->count() === 1 ? $entries->first() : null));
         $this->entryId = $existing['id'] ?? null;
         $this->cell = [
             'day_of_week' => $day,
@@ -45,10 +50,21 @@ class Builder extends Component
             'offering_section_id' => (string) ($existing['class_id'] ?? ''),
             'employee_id' => (string) ($existing['teacher']['id'] ?? ''),
             'room_id' => (string) ($existing['room']['id'] ?? ''),
-            'component' => (string) ($existing['component'] ?? 'theory'),
+            'component' => (string) ($existing['component'] ?? ($batch ? 'lab' : 'theory')),
+            'lab_batch_id' => (string) ($existing['lab_batch']['id'] ?? ''),
         ];
         $this->resetErrorBag();
         $this->dispatch('open-dialog', 'cell-form');
+    }
+
+    /**
+     * Only labs can belong to one lab batch.
+     */
+    public function updatedCellComponent(): void
+    {
+        if ($this->cell['component'] !== 'lab') {
+            $this->cell['lab_batch_id'] = '';
+        }
     }
 
     public function updatedCellOfferingSectionId(): void
@@ -58,7 +74,12 @@ class Builder extends Component
 
     public function saveCell(): void
     {
-        $this->validate(['cell.offering_section_id' => 'required|string', 'cell.component' => 'required|in:theory,lab,tutorial']);
+        $this->validate([
+            'cell.offering_section_id' => 'required|string',
+            'cell.component' => 'required|in:theory,lab,tutorial',
+            'cell.day_of_week' => 'required|integer|between:1,7',
+            'cell.time_slot_id' => 'required|string',
+        ]);
 
         $data = [
             'day_of_week' => (int) $this->cell['day_of_week'],
@@ -66,6 +87,7 @@ class Builder extends Component
             'offering_section_id' => $this->cell['offering_section_id'],
             'room_id' => $this->cell['room_id'] ?: null,
             'component' => $this->cell['component'],
+            'lab_batch_id' => $this->cell['lab_batch_id'] ?: null,
         ];
 
         if ($this->cell['employee_id'] !== '') {
@@ -74,8 +96,15 @@ class Builder extends Component
 
         $this->callApi(
             fn () => $this->entryId ? $this->api()->patch('timetable-entries/'.$this->entryId, $data) : $this->api()->post('timetables/'.$this->timetableId.'/entries', $data),
-            fieldMap: ['offering_section_id' => 'cell.offering_section_id', 'employee_id' => 'cell.employee_id', 'room_id' => 'cell.room_id'],
-            onSuccess: fn () => $this->dispatch('close-dialog', 'cell-form'),
+            fieldMap: ['offering_section_id' => 'cell.offering_section_id', 'employee_id' => 'cell.employee_id', 'room_id' => 'cell.room_id', 'lab_batch_id' => 'cell.lab_batch_id', 'day_of_week' => 'cell.day_of_week', 'time_slot_id' => 'cell.time_slot_id'],
+            onSuccess: function ($response): void {
+                $this->dispatch('close-dialog', 'cell-form');
+                $warnings = (array) $response->data('warnings', []);
+
+                if ($warnings !== []) {
+                    $this->toast('warning', __('Saved, with a warning'), implode(' ', $warnings));
+                }
+            },
         );
     }
 
@@ -119,7 +148,10 @@ class Builder extends Component
 
         return view('livewire.timetable.builder', [
             'timetable' => $timetable,
-            'grid' => collect($timetable['entries'])->keyBy(fn (array $entry) => $entry['day_of_week'].'-'.$entry['slot_id']),
+            // A period holds one class for the whole section, or one lab per lab batch.
+            'grid' => collect($timetable['entries'])->groupBy(fn (array $entry) => $entry['day_of_week'].'-'.$entry['slot_id']),
+            'batchOptions' => collect($timetable['lab_batches'] ?? [])->mapWithKeys(fn (array $b) => [$b['id'] => $b['name'].' ('.$b['students'].')'])->all(),
+            'slotOptions' => collect($timetable['slots'])->where('is_break', false)->mapWithKeys(fn (array $s) => [$s['id'] => $s['label'].' · '.$s['starts_at']])->all(),
             'clashIds' => collect($timetable['clashes'])->pluck('entry_id')->all(),
             'days' => collect($timetable['working_days'])->mapWithKeys(fn (int $day) => [$day => now()->startOfWeek()->addDays($day - 1)->translatedFormat('D')])->all(),
             'classOptions' => collect($timetable['classes'])->mapWithKeys(fn (array $c) => [$c['id'] => $c['course']['code'].' · '.$c['course']['title']])->all(),

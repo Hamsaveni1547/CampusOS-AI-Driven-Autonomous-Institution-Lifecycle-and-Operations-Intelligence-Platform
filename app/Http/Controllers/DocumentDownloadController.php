@@ -20,15 +20,18 @@ class DocumentDownloadController extends Controller
         'question-paper' => 'question-papers/%s/pdf',
         'answer-key' => 'question-papers/%s/answer-key.pdf',
         'exam-timetable' => 'exam-cycles/%s/timetable/pdf',
+        'student-list' => 'students/list-pdf',
+        'timetable' => 'timetables/pdf',
     ];
 
     /** @var list<string> query values passed on to the API (which document of the record) */
-    private const QUERY = ['programme_id', 'semester'];
+    private const QUERY = ['programme_id', 'semester', 'by', 'department_id', 'section_id', 'lab_batch_id', 'employee_id', 'term_id'];
 
     /**
-     * `?print=1` opens the PDF in the browser (to print) instead of downloading it.
+     * `?print=1` opens the PDF in the browser (to print) instead of downloading it. Lists (student-list, timetable) have
+     * no record id: which list comes from the query.
      */
-    public function __invoke(Request $request, string $type, string $id, CampusApi $api): Response
+    public function __invoke(Request $request, CampusApi $api, string $type, ?string $id = null): Response
     {
         abort_unless(isset(self::PATHS[$type]), 404);
         $print = $request->boolean('print');

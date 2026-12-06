@@ -9,6 +9,7 @@
         @forelse ($templates as $template)
             <x-ui.card wire:key="st-{{ $template['id'] }}" :title="$template['name']" :description="collect($template['working_days'])->map(fn ($d) => $days[(string) $d])->implode(', ')" :padding="false">
                 <x-slot:actions>
+                    <x-ui.badge size="sm">{{ $template['department']['name'] ?? __('College-wide') }}</x-ui.badge>
                     @if ($template['is_default'])<x-ui.badge size="sm" tone="primary">{{ __('Default') }}</x-ui.badge>@endif
                     @if ($canManage)
                         <x-ui.button size="sm" variant="ghost" icon="pencil" wire:click="edit('{{ $template['id'] }}')" :aria-label="__('Edit')" />
@@ -32,6 +33,9 @@
             @if ($form !== [])
                 <form wire:submit="save" id="template-form" class="space-y-5">
                     <x-ui.input :label="__('Name')" wire:model="form.name" required :hint="__('e.g. Regular day')" />
+                    @if ($departmentChoice && ! $editingId)
+                        <x-ui.select :label="__('Department')" wire:model="form.department_id" :options="$departments" :placeholder="__('College-wide')" optional :hint="__('A department’s default periods are used for its timetables; otherwise the college-wide default.')" />
+                    @endif
                     <div>
                         <p class="mb-2 text-sm font-medium text-ink">{{ __('Working days') }}</p>
                         <div class="flex flex-wrap gap-3">
@@ -55,7 +59,7 @@
                             <x-ui.button size="sm" variant="ghost" icon="plus" wire:click="addSlot(true)">{{ __('Add break') }}</x-ui.button>
                         </div>
                     </div>
-                    <x-ui.switch wire:model="form.is_default" :label="__('Default for new timetables')" />
+                    <x-ui.switch wire:model="form.is_default" :label="__('Default for new timetables')" :description="$departmentChoice ? null : __('Default for your department’s timetables.')" />
                     @if ($formError)<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
                 </form>
             @endif

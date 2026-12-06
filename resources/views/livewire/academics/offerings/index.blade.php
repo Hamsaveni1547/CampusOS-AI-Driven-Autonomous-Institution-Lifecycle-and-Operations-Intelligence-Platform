@@ -107,11 +107,32 @@
     @if ($can['allocate'])
         <x-ui.modal name="allocate-form" :title="__('Allocate a teacher')" size="sm">
             <form wire:submit="allocate" id="allocate-form" class="space-y-4">
-                <x-ui.combobox :label="__('Teacher')" wire:model="allocation.employee_id" :options="$teachers" required />
+                <x-ui.combobox :label="__('Teacher')" wire:model.live="allocation.employee_id" :options="$teachers" required />
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-ui.select :label="__('Part')" wire:model="allocation.component" :options="$components" required />
-                    <x-ui.input :label="__('Hours / week')" type="number" min="1" max="30" wire:model="allocation.weekly_hours" required />
+                    <x-ui.input :label="__('Hours / week')" type="number" min="1" max="30" wire:model.live.debounce.400ms="allocation.weekly_hours" required />
                 </div>
+                @if ($workload !== [])
+                    @php($weeklyLimit = (int) ($workload['limits']['weekly'] ?? 0))
+                    <div class="space-y-2 rounded-lg border border-line p-3 text-sm" data-workload>
+                        <p class="font-medium text-ink">{{ __(':name: :current h now → :total h with this class', ['name' => $workload['employee']['name'], 'current' => $workload['current'], 'total' => $workload['total']]) }}</p>
+                        @if ($weeklyLimit > 0)
+                            <x-ui.progress :value="$workload['total'] * 100 / $weeklyLimit" :tone="$workload['over'] ? 'danger' : 'success'" :label="__('Weekly limit :limit h · :daily periods a day', ['limit' => $weeklyLimit, 'daily' => $workload['limits']['daily'] ?: '—'])" />
+                        @endif
+                        @if ($workload['classes'] !== [])
+                            <p class="text-xs text-ink-muted">{{ $workloadClasses }}</p>
+                        @endif
+                    </div>
+                    @if ($workload['over'])
+                        <x-ui.alert :tone="$workload['can_override'] ? 'warning' : 'danger'">
+                            {{ implode(' ', $workload['warnings']) }}
+                            {{ $workload['can_override'] ? __('Give a reason to allow it.') : __('Ask the Principal to allow it, or choose another teacher.') }}
+                        </x-ui.alert>
+                        @if ($workload['can_override'])
+                            <x-ui.textarea :label="__('Reason for going over the limit')" wire:model="allocation.override_reason" rows="2" maxlength="500" required />
+                        @endif
+                    @endif
+                @endif
                 @if ($this->errorFrom('allocate'))<x-ui.alert tone="danger">{{ $formError }}</x-ui.alert>@endif
             </form>
             <x-slot:footer>

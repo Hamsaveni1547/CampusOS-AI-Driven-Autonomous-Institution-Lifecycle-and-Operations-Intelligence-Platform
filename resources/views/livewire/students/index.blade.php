@@ -7,6 +7,9 @@
             @canapi('students.records.update')
                 <x-ui.button variant="secondary" icon="id-card" wire:click="openUsn">{{ __('Add USNs') }}</x-ui.button>
             @endcanapi
+            @if ($listPdfUrl)
+                <x-ui.button variant="secondary" icon="download" :href="$listPdfUrl">{{ __('Student list PDF') }}</x-ui.button>
+            @endif
             @if ($canCreate)<x-ui.button icon="user-plus" wire:click="openCreate">{{ __('Add student') }}</x-ui.button>@endif
         </x-slot:actions>
     </x-ui.page-header>

@@ -128,6 +128,12 @@ class Index extends Component
             'genders' => $this->form !== [] ? $lookups->studentOptions('genders') : [],
             'categories' => $this->form !== [] ? $lookups->admissionOptions('categories') : [],
             'canCreate' => $this->can('students.records.create'),
+            // The printable list follows the narrowest choice: a section, else a department.
+            'listPdfUrl' => match (true) {
+                ($this->filters['section'] ?? '') !== '' => route('documents.list-pdf', ['student-list', 'by' => 'section', 'section_id' => $this->filters['section']]),
+                ($this->filters['department'] ?? '') !== '' => route('documents.list-pdf', ['student-list', 'by' => 'department', 'department_id' => $this->filters['department']]),
+                default => null,
+            },
             'chips' => $this->filterChips([
                 'programme' => ['_name' => __('Programme')] + $programmes,
                 'department' => ['_name' => __('Department')] + $departments,

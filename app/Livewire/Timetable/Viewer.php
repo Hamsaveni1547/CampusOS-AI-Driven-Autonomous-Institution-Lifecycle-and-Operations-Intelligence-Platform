@@ -113,10 +113,25 @@ class Viewer extends Component
         $timetable = $canAdjust && $this->by === 'section' && $this->target !== '' ? collect($this->api()->endpoint('timetables')->all())->firstWhere('section.id', $this->target) : null;
         $builder = $timetable !== null ? (array) $this->api()->get('timetables/'.$timetable['id'], memoize: true)->data() : null;
 
+        // Published section, lab batch and teacher timetables print as A4 PDFs.
+        $pdfQuery = match ($this->by) {
+            'section' => ['by' => 'section', 'section_id' => $this->target],
+            'lab_batch' => ['by' => 'lab_batch', 'lab_batch_id' => $this->target],
+            'teacher' => ['by' => 'faculty', 'employee_id' => $this->target],
+            default => null,
+        };
+        $week = isset($data['week']) ? (array) $data['week']->data() : null;
+        $pdf = $pdfQuery === null || ($week['entries'] ?? []) === [] ? null
+            : fn (bool $print) => route('documents.list-pdf', ['timetable', ...$pdfQuery, ...($print ? ['print' => 1] : [])]);
+
         return view('livewire.timetable.viewer', [
+            'printUrl' => $pdf ? $pdf(true) : null,
+            'downloadUrl' => $pdf ? $pdf(false) : null,
+            // Rooms cover classrooms and laboratories (laboratories are marked in the list).
+            'views' => ['section' => __('Section'), 'lab_batch' => __('Lab batch'), 'teacher' => __('Teacher'), 'room' => __('Room or lab')],
             'targets' => $targets,
             'limited' => (bool) ($all['limited_to_department'] ?? false),
-            'week' => isset($data['week']) ? (array) $data['week']->data() : null,
+            'week' => $week,
             'periods' => isset($data['day']) ? (array) $data['day']->data('periods', []) : [],
             'dayLabel' => Carbon::parse($this->day())->translatedFormat('l, d M Y'),
             'canAdjust' => $canAdjust,

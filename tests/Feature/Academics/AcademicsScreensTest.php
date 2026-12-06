@@ -11,6 +11,7 @@ use App\Livewire\Academics\MyClasses;
 use App\Livewire\Academics\MyRegistration;
 use App\Livewire\Academics\Offerings\Index as Offerings;
 use App\Livewire\Academics\Registrations;
+use App\Livewire\Academics\SectionPlan;
 use App\Livewire\Academics\Workload;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -138,6 +139,12 @@ class AcademicsScreensTest extends TestCase
             self::API.'courses*' => Http::response(['data' => [$this->course()], 'meta' => ['total' => 1]]),
             self::API.'batches*' => Http::response(['data' => [['id' => 'b1', 'name' => 'BE-CSE 2026', 'sections' => [['id' => 's1', 'name' => 'A'], ['id' => 's2', 'name' => 'B']]]]]),
             self::API.'curricula*' => Http::response(['data' => [['id' => 'cu1', 'programme' => ['name' => 'B.E. Computer Science'], 'regulation' => '2021', 'version' => 1]]]),
+            self::API.'employees/e1/workload*' => Http::response(['data' => [
+                'employee' => ['id' => 'e1', 'name' => 'Dr. Kavya'], 'current' => 16, 'adding' => 4, 'total' => 20, 'over' => true, 'can_override' => true,
+                'limits' => ['weekly' => 18, 'daily' => 6, 'working_days' => 6, 'weekly_capacity' => 36],
+                'warnings' => ['Dr. Kavya would teach 20 hours a week; the limit is 18.'],
+                'classes' => [['course' => '21CS52', 'section' => 'BE-CSE 2026 A', 'component' => 'theory', 'weekly_hours' => 16]],
+            ]]),
             self::API.'employees*' => Http::response(['data' => [['id' => 'e1', 'name' => 'Dr. Kavya', 'employee_code' => 'EMP-1', 'department' => ['name' => 'CSE']]], 'meta' => ['total' => 1]]),
         ]);
 
@@ -149,19 +156,87 @@ class AcademicsScreensTest extends TestCase
             ->assertHasNoErrors()
             ->call('openAllocate', 'os1')
             ->set('allocation.employee_id', 'e1')->set('allocation.weekly_hours', '4')
+            // The load is shown before saving, with the limit and a reason box for someone who may override.
+            ->assertSet('workload.total', 20)
+            ->assertSee('16 h now → 20 h with this class')
+            ->assertSee('Dr. Kavya would teach 20 hours a week; the limit is 18.')
+            ->assertSee('21CS52 BE-CSE 2026 A (16 h)')
+            ->assertSee('Reason for going over the limit')
+            ->set('allocation.override_reason', 'Senior faculty on leave')
             ->call('allocate')
             ->assertHasNoErrors()
             ->assertDispatched('toast', fn (string $event, array $params) => ($params['type'] ?? $params[0]['type'] ?? null) === 'warning' || str_contains(json_encode($params), 'limit 18'));
 
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'course-offerings/generate') && $r['term_id'] === 't1' && $r['term_number'] === 5 && $r['section_ids'] === ['s1', 's2']);
-        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'os1/allocations') && $r['component'] === 'theory' && $r['weekly_hours'] === 4);
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'employees/e1/workload') && $r['add_hours'] === 4 && $r['term_id'] === 't1');
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'os1/allocations') && $r['component'] === 'theory' && $r['weekly_hours'] === 4 && $r['override_reason'] === 'Senior faculty on leave');
+    }
+
+    public function test_hod_splits_a_batch_into_sections_and_lab_batches(): void
+    {
+        $plan = [
+            'batch' => ['id' => 'b1', 'name' => 'BE-CSE 2026', 'programme' => 'BE-CSE'], 'term' => ['id' => 't1', 'name' => 'Odd 2026'], 'unassigned' => 1,
+            'sections' => [['id' => 's1', 'name' => 'A', 'capacity' => 60, 'students' => 2, 'lab_batches' => 2]],
+            'students' => [
+                ['id' => 'st1', 'register_no' => 'R001', 'name' => 'Asha', 'section' => 'A', 'registration' => 'approved', 'lab_batch' => 'B1'],
+                ['id' => 'st2', 'register_no' => 'R002', 'name' => 'Bala', 'section' => 'A', 'registration' => null, 'lab_batch' => 'B2'],
+                ['id' => 'st3', 'register_no' => 'R003', 'name' => 'Chitra', 'section' => null, 'registration' => 'submitted', 'lab_batch' => null],
+            ],
+        ];
+        $labs = [
+            'section' => ['id' => 's1', 'name' => 'BE-CSE 2026 A'], 'term' => ['id' => 't1', 'name' => 'Odd 2026'], 'unassigned' => [],
+            'batches' => [
+                ['id' => 'lb1', 'name' => 'B1', 'capacity' => 30, 'students' => [['id' => 'st1', 'register_no' => 'R001', 'name' => 'Asha']]],
+                ['id' => 'lb2', 'name' => 'B2', 'capacity' => 30, 'students' => [['id' => 'st2', 'register_no' => 'R002', 'name' => 'Bala']]],
+            ],
+        ];
+        Http::fake([
+            self::API.'batches/b1/section-plan/distribute' => Http::response(['data' => ['sections' => 2, 'students' => 3, 'created' => ['B'], 'message' => '3 students split into 2 section(s).']]),
+            self::API.'batches/b1/section-plan*' => Http::response(['data' => $plan]),
+            self::API.'sections/s1/students' => Http::response(['data' => ['moved' => 1, 'message' => '1 student(s) moved to section A.']]),
+            self::API.'sections/s1/lab-batches/distribute' => Http::response(['data' => $labs]),
+            self::API.'sections/s1/lab-batches*' => Http::response(['data' => $labs]),
+            self::API.'lab-batches/lb2/students' => Http::response(['data' => ['moved' => 1, 'message' => '1 student(s) moved to batch B2.']]),
+            self::API.'batches*' => Http::response(['data' => [['id' => 'b1', 'name' => 'BE-CSE 2026', 'sections' => [['id' => 's1', 'name' => 'A']]]]]),
+        ]);
+
+        Livewire::test(SectionPlan::class)
+            ->assertSee('Choose a batch')
+            ->set('batch', 'b1')
+            ->assertSee('Section A')->assertSee('Chitra')->assertSee('Not registered')->assertSee('3 active students · 1 without a section')
+            ->call('distribute')->assertHasErrors(['maxStrength'])
+            ->set('maxStrength', '2')->call('distribute')->assertHasNoErrors()
+            ->call('move')->assertHasErrors(['moveTo', 'selected'])
+            ->set('selected', ['st3'])->set('moveTo', 's1')->call('move')->assertHasNoErrors()->assertSet('selected', [])
+            ->call('openSection', 's1')
+            ->assertSee('Lab batches · BE-CSE 2026 A')->assertSee('All batches of a section have their labs at the same time')
+            ->set('labForm.mode', 'size')->set('labForm.max_per_batch', '')->call('distributeLabBatches')->assertHasErrors(['labForm.max_per_batch'])
+            ->set('labForm.mode', 'count')->set('labForm.batch_count', '2')->call('distributeLabBatches')->assertHasNoErrors()
+            ->set('selectedForBatch', ['st1'])->set('moveToBatch', 'lb2')->call('moveToLabBatch')->assertHasNoErrors();
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'section-plan/distribute') && $r['max_strength'] === 2 && $r['term_id'] === 't1');
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'sections/s1/students') && $r['student_ids'] === ['st3']);
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'lab-batches/distribute') && $r['batch_count'] === 2 && ! isset($r['max_per_batch']));
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'lab-batches/lb2/students') && $r['student_ids'] === ['st1']);
+    }
+
+    public function test_section_plan_needs_allocation_rights(): void
+    {
+        $this->signIn(['permissions' => ['academics.catalogue.view']]);
+
+        $this->get(route('section-plan.index'))->assertForbidden();
     }
 
     public function test_workload_report(): void
     {
-        Http::fake([self::API.'faculty-workload*' => Http::response(['data' => ['term' => ['id' => 't1', 'name' => 'Odd 2026'], 'limit' => 18, 'faculty' => [['employee_id' => 'e1', 'name' => 'Dr. Kavya', 'department' => 'Computer Science', 'weekly_hours' => 20, 'over_limit' => true, 'classes' => [['course' => '21CS51', 'section' => 'A', 'component' => 'theory', 'weekly_hours' => 4]]]]]])]);
+        Http::fake([self::API.'faculty-workload*' => Http::response(['data' => ['term' => ['id' => 't1', 'name' => 'Odd 2026'], 'limit' => 18, 'faculty' => [[
+            'employee_id' => 'e1', 'name' => 'Dr. Kavya', 'department' => 'Computer Science', 'weekly_hours' => 20, 'limit' => 18, 'over_limit' => true, 'overridden' => true,
+            'timetabled' => 22, 'busiest_day' => 7, 'daily_limit' => 6, 'over_daily' => true,
+            'classes' => [['course' => '21CS51', 'section' => 'A', 'component' => 'theory', 'weekly_hours' => 4]],
+        ]]]])]);
 
-        Livewire::test(Workload::class)->assertSee('Dr. Kavya')->assertSee('Over limit')->assertSee('21CS51 A');
+        Livewire::test(Workload::class)->assertSee('Dr. Kavya')->assertSee('Over limit')->assertSee('Allowed over limit')->assertSee('21CS51 A')
+            ->assertSee('22 periods')->assertSee('busiest day 7')->assertSee('/ 18');
     }
 
     public function test_teacher_marks_topics_and_shares_material_student_reads(): void

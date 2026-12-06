@@ -16,7 +16,7 @@
             <span class="w-24 shrink-0 font-mono text-xs text-ink-muted">{{ $period['starts_at'] }}–{{ $period['ends_at'] }}</span>
             <div class="min-w-0 flex-1 text-sm">
                 <p @class(['font-medium text-ink', 'line-through' => $period['status'] === 'cancelled'])>{{ $period['course']['code'] }} · {{ $period['course']['title'] }}</p>
-                <p class="text-xs text-ink-muted">{{ collect([$period['section'], $period['teacher'], $period['room']])->filter()->implode(' · ') }}@if ($period['reason']) · {{ $period['reason'] }}@endif</p>
+                <p class="text-xs text-ink-muted">{{ collect([$period['section'], ($period['lab_batch'] ?? null) ? __('Batch :name', ['name' => $period['lab_batch']]) : null, $period['teacher'], $period['room']])->filter()->implode(' · ') }}@if ($period['reason']) · {{ $period['reason'] }}@endif</p>
             </div>
             @if ($labels[$period['status']] ?? null)<x-ui.badge size="sm" :tone="$tones[$period['status']] ?? 'neutral'">{{ $labels[$period['status']] }}</x-ui.badge>@endif
             @if ($adjustable)

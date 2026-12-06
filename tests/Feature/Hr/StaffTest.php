@@ -113,7 +113,11 @@ class StaffTest extends TestCase
 
     public function test_file_download_streams_from_the_api(): void
     {
-        $this->fakeShell([self::API.'files/01JBXFILE00000000000000009/download' => Http::response('%PDF-1.4', 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="phd.pdf"'])]);
+        $signed = self::API.'files/01JBXFILE00000000000000009/download?signature=abc';
+        $this->fakeShell([
+            self::API.'files/01JBXFILE00000000000000009/download-url' => Http::response(['data' => ['url' => $signed, 'expires_in_seconds' => 300]]),
+            $signed => Http::response('%PDF-1.4', 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="phd.pdf"']),
+        ]);
 
         $this->get(route('files.download', '01JBXFILE00000000000000009'))
             ->assertOk()

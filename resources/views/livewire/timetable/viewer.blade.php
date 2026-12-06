@@ -1,15 +1,21 @@
 <div>
-    <x-ui.page-header :title="__('Timetable')" :description="__('Published timetables by section, teacher or room, and changes for a day.')" :back="route('timetables.index')" :back-label="__('Timetables')" />
+    <x-ui.page-header :title="__('Timetable')" :description="__('Published timetables by section, lab batch, teacher, classroom or laboratory, and changes for a day.')" :back="route('timetables.index')" :back-label="__('Timetables')" />
 
     <div class="mb-6 flex flex-wrap items-end gap-3">
-        <x-ui.select wire:model.live="by" :options="['section' => __('Section'), 'teacher' => __('Teacher'), 'room' => __('Room')]" class="sm:w-36" :aria-label="__('View by')" />
+        <x-ui.select wire:model.live="by" :options="$views" class="sm:w-40" :aria-label="__('View by')" />
         <x-ui.combobox wire:model.live="target" :options="$targets" class="sm:w-72" :aria-label="__('Choose')" />
         @if ($limited)<span class="text-xs text-ink-muted">{{ __('Showing your department') }}</span>@endif
         <x-ui.date-picker wire:model.live="date" class="sm:w-44" :aria-label="__('Day')" />
+        @if ($downloadUrl)
+            <div class="ms-auto flex gap-2">
+                <x-ui.button variant="secondary" icon="printer" :href="$printUrl" target="_blank" rel="noopener">{{ __('Print') }}</x-ui.button>
+                <x-ui.button icon="download" :href="$downloadUrl">{{ __('Download PDF') }}</x-ui.button>
+            </div>
+        @endif
     </div>
 
     @if ($target === '')
-        <x-ui.empty-state icon="calendar-days" :title="__('Choose a section, teacher or room')" />
+        <x-ui.empty-state icon="calendar-days" :title="__('Choose a section, lab batch, teacher or room')" />
     @else
         <x-ui.card class="mb-6" :title="$dayLabel" :padding="false">
             @if ($canAdjust && $by === 'section')
