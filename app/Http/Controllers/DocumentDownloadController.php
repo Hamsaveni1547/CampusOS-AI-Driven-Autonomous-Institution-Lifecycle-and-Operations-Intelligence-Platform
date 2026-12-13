@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Streams an official PDF (receipt, payslip, hall ticket, grade card) from the API; the API checks access.
+ * Streams an official PDF (receipt, payslip, hall ticket, grade card, offer letter) from the API; the API checks access.
  */
 class DocumentDownloadController extends Controller
 {
@@ -17,6 +17,7 @@ class DocumentDownloadController extends Controller
         'payslip' => 'payslips/%s/pdf',
         'hall-ticket' => 'me/hall-ticket/%s/pdf',
         'grade-card' => 'me/grade-card/%s/pdf',
+        'offer-letter' => 'applications/%s/offer-letter/pdf',
         'question-paper' => 'question-papers/%s/pdf',
         'answer-key' => 'question-papers/%s/answer-key.pdf',
         'exam-timetable' => 'exam-cycles/%s/timetable/pdf',

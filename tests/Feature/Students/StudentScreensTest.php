@@ -54,7 +54,7 @@ class StudentScreensTest extends TestCase
             'batch' => ['id' => 'b1', 'name' => 'BE-CSE 2026'], 'section' => ['id' => 's1', 'name' => 'A'], 'current_term_number' => 1,
             'admission_type' => 'cet', 'category' => 'GM', 'status' => 'active', 'status_label' => 'Active', 'admitted_on' => '2026-08-01', 'photo_file_id' => null,
             'personal' => ['date_of_birth' => '2008-03-10', 'gender' => 'male', 'blood_group' => null, 'nationality' => 'Indian', 'religion' => null, 'mother_tongue' => 'Kannada', 'address' => 'Bengaluru', 'permanent_address' => null, 'id_proof_type' => 'aadhaar', 'id_proof_number' => '••••••••1234'],
-            'application_no' => 'RVCE/APP/2026/00001', 'left_on' => null, 'exit_reason' => null,
+            'application_no' => 'RVCE/APP/2026/00001', 'offer_letter_id' => '01ARZ3NDEKTSV4RRFFQ69G5FAV', 'left_on' => null, 'exit_reason' => null,
             'guardians' => [['id' => 'g1', 'relation' => 'father', 'name' => 'Suresh', 'phone' => '9876543210', 'email' => null, 'occupation' => 'Farmer', 'annual_income' => null, 'is_primary' => true]],
             'documents' => [['id' => 'doc1', 'document_type' => 'transfer_certificate', 'file_id' => '01JBXFILE00000000000000001', 'file_name' => 'tc.pdf', 'status' => 'pending', 'remarks' => null, 'reviewed_at' => null]],
             'status_history' => [['from' => null, 'to' => 'active', 'effective_on' => '2026-08-01', 'reason' => 'Enrolled', 'by' => 'Office']],
@@ -193,6 +193,7 @@ class StudentScreensTest extends TestCase
 
         Livewire::test(MyRecord::class)
             ->assertSee('RVCE26BECSE001')
+            ->assertSeeHtml(route('documents.pdf', ['offer-letter', '01ARZ3NDEKTSV4RRFFQ69G5FAV']))
             ->assertSee('Suresh')
             ->call('editContact')
             ->assertSet('contact.address', 'Bengaluru')

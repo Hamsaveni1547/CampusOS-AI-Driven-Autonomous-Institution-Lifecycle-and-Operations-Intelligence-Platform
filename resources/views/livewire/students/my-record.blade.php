@@ -3,6 +3,9 @@
     <x-ui.page-header :title="__('My student record')" :description="$student['register_no'].' · '.($student['programme']['name'] ?? '')">
         <x-slot:meta><x-ui.status-badge :status="$student['status']" :label="$student['status_label']" /></x-slot:meta>
         <x-slot:actions>
+            @if ($student['offer_letter_id'] ?? null)
+                <x-ui.button variant="secondary" icon="download" :href="route('documents.pdf', ['offer-letter', $student['offer_letter_id']])">{{ __('Offer letter') }}</x-ui.button>
+            @endif
             <x-ui.button variant="secondary" icon="pencil" wire:click="editContact">{{ __('Edit contact details') }}</x-ui.button>
             <x-ui.button variant="secondary" icon="file-pen" wire:click="openCorrection" :disabled="$pending !== null">{{ __('Request a correction') }}</x-ui.button>
         </x-slot:actions>

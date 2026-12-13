@@ -10,6 +10,9 @@
             @if ($application['register_no'])<x-ui.badge tone="success">{{ $application['register_no'] }}</x-ui.badge>@endif
         </x-slot:meta>
         <x-slot:actions>
+            @if ($application['offer_letter'] ?? false)
+                <x-ui.button variant="secondary" icon="download" :href="route('documents.pdf', ['offer-letter', $application['id']])">{{ __('Offer letter') }}</x-ui.button>
+            @endif
             @if ($can['complete'])<x-ui.button icon="circle-check" wire:click="completeVerification" loading="completeVerification">{{ __('Complete verification') }}</x-ui.button>@endif
             @if ($can['approve'])<x-ui.button icon="shield-check" wire:click="openDecision('approve')">{{ __('Approve') }}</x-ui.button>@endif
             @if ($can['offer'])<x-ui.button icon="send" wire:click="offer" wire:confirm="{{ __('Offer a seat to this applicant?') }}" loading="offer">{{ __('Offer seat') }}</x-ui.button>@endif

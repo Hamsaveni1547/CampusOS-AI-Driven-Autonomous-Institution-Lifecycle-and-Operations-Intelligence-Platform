@@ -389,6 +389,24 @@ class AdmissionsScreensTest extends TestCase
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'a1/accept-offer'));
     }
 
+    public function test_offer_letter_can_be_downloaded_once_a_seat_is_offered(): void
+    {
+        $id = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
+        $letter = route('documents.pdf', ['offer-letter', $id]);
+        $this->signIn(['permissions' => ['admissions.applications.view'], 'roles' => ['applicant']]);
+        Http::fake([
+            self::API.'me/applications/a1' => Http::response(['data' => $this->application('submitted', ['offer_letter' => false])]),
+            self::API.'me/applications/'.$id => Http::response(['data' => $this->application('admitted', ['id' => $id, 'offer_letter' => true, 'register_no' => 'BIT26BECSE001'])]),
+            self::API.'applications/'.$id.'/offer-letter/pdf' => Http::response('%PDF-offer', 200, ['Content-Type' => 'application/pdf']),
+            self::API.'applications/'.$id => Http::response(['data' => $this->application('offered', ['id' => $id, 'offer_letter' => true])]),
+        ]);
+
+        Livewire::test(MyApplication::class, ['application' => 'a1'])->assertDontSee('Offer letter');
+        Livewire::test(MyApplication::class, ['application' => $id])->assertSeeHtml($letter);
+        Livewire::test(DeskShow::class, ['application' => $id])->assertSeeHtml($letter);
+        $this->get($letter)->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertSee('%PDF-offer', false);
+    }
+
     public function test_candidate_pays_the_admission_fee_online(): void
     {
         $this->signIn(['permissions' => [], 'roles' => ['applicant']]);

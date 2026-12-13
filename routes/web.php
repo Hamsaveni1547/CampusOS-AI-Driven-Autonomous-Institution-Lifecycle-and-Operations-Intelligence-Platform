@@ -114,7 +114,7 @@ Route::middleware(['campus.auth'])->group(function (): void {
         });
 
         Route::get('files/{file}/download', FileDownloadController::class)->where('file', '[0-9A-Za-z]{26}')->name('files.download');
-        Route::get('documents/{type}/{id}.pdf', DocumentDownloadController::class)->where(['type' => 'receipt|payslip|hall-ticket|grade-card|question-paper|answer-key|exam-timetable', 'id' => '[0-9A-Za-z]{26}'])->name('documents.pdf');
+        Route::get('documents/{type}/{id}.pdf', DocumentDownloadController::class)->where(['type' => 'receipt|payslip|hall-ticket|grade-card|offer-letter|question-paper|answer-key|exam-timetable', 'id' => '[0-9A-Za-z]{26}'])->name('documents.pdf');
         Route::get('documents/{type}.pdf', DocumentDownloadController::class)->where('type', 'student-list|timetable')->name('documents.list-pdf');
 
         // Academic structure: lists are open to members; changes need the manage permission.

@@ -7,6 +7,9 @@
             @if ($application['application_no'])<span class="font-mono text-xs text-ink-muted">{{ $application['application_no'] }}</span>@endif
         </x-slot:meta>
         <x-slot:actions>
+            @if ($application['offer_letter'] ?? false)
+                <x-ui.button variant="secondary" icon="download" :href="route('documents.pdf', ['offer-letter', $application['id']])">{{ __('Offer letter') }}</x-ui.button>
+            @endif
             @if ($status === 'offer_accepted')
                 <x-ui.button icon="credit-card" wire:click="openPayment">{{ __('Pay admission fee') }}</x-ui.button>
             @endif
