@@ -10,7 +10,8 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * Ask CampusOS: chat with the assistant about your own attendance, timetable, fees, results and work.
+ * Ask CampusOS: chat with the assistant about the college (rules, courses, fees, exams, calendar, admissions) and
+ * your own records. Answers show where they came from: a college document or the CampusOS records it read.
  */
 #[Layout('layouts::app')]
 #[Title('Ask CampusOS')]
@@ -21,10 +22,12 @@ class Assistant extends Component
     #[Url(as: 'c', except: '')]
     public string $conversationId = '';
 
-    /** @var list<array{role: string, content: string, tools: list<string>, at: string}> */
+    /** @var list<array{role: string, content: string, tools: list<string>, sources?: list<array<string, mixed>>, suggestions?: list<string>, at: string}> */
     public array $messages = [];
 
     public string $question = '';
+
+    public string $search = '';
 
     public function mount(): void
     {
@@ -76,26 +79,22 @@ class Assistant extends Component
 
     public function render(): View
     {
-        $data = (array) $this->api()->withoutCache(fn () => $this->api()->get('ai/assistant'))->data();
-        $tools = (array) ($data['tools'] ?? []);
+        $data = (array) $this->api()->withoutCache(fn () => $this->api()->get('ai/assistant', array_filter(['search' => trim($this->search)])))->data();
 
-        $suggestions = array_values(array_filter([
-            in_array('my_attendance', $tools, true) ? __('Am I short of attendance in any course?') : null,
-            in_array('my_timetable', $tools, true) ? __('What classes do I have tomorrow?') : null,
-            in_array('my_fees', $tools, true) ? __('How much fee is pending and when is it due?') : null,
-            in_array('my_results', $tools, true) ? __('What was my SGPA last semester?') : null,
-            in_array('classes_to_mark', $tools, true) ? __('Which classes have I not marked attendance for?') : null,
-            in_array('my_dashboard', $tools, true) && ! in_array('my_fees', $tools, true) ? __('Give me today’s key numbers.') : null,
-            in_array('latest_announcements', $tools, true) ? __('Any new announcements for me?') : null,
-            'ನನ್ನ ಲೈಬ್ರರಿ ಪುಸ್ತಕಗಳು ಯಾವಾಗ ಹಿಂತಿರುಗಿಸಬೇಕು?',
-        ]));
+        $suggestions = array_map(fn (string $s): string => __($s), (array) ($data['suggestions'] ?? []));
+        $suggestions[] = 'ನನ್ನ ಲೈಬ್ರರಿ ಪುಸ್ತಕಗಳು ಯಾವಾಗ ಹಿಂತಿರುಗಿಸಬೇಕು?';
 
         return view('livewire.ai.assistant', [
             'conversations' => (array) ($data['conversations'] ?? []),
             'suggestions' => array_slice($suggestions, 0, 6),
             'toolLabels' => [
-                'my_attendance' => __('attendance'), 'my_timetable' => __('timetable'), 'my_fees' => __('fees'), 'my_results' => __('results'),
-                'my_library_loans' => __('library'), 'classes_to_mark' => __('classes to mark'), 'my_dashboard' => __('dashboard'), 'latest_announcements' => __('announcements'),
+                'search_college_documents' => __('college documents'), 'college_profile' => __('college profile'), 'academic_calendar' => __('calendar'),
+                'programme_fee_structure' => __('fee structure'), 'programme_curriculum' => __('curriculum'), 'course_syllabus' => __('syllabus'),
+                'admission_information' => __('admissions'), 'faculty_directory' => __('staff directory'), 'my_attendance' => __('attendance'),
+                'my_timetable' => __('timetable'), 'my_fees' => __('fees'), 'my_results' => __('results'), 'my_exam_schedule' => __('exam timetable'),
+                'my_library_loans' => __('library'), 'my_learning' => __('learning'), 'my_application' => __('application'),
+                'classes_to_mark' => __('classes to mark'), 'my_teaching_load' => __('teaching load'), 'department_overview' => __('department'),
+                'my_dashboard' => __('dashboard'), 'latest_announcements' => __('announcements'),
             ],
         ]);
     }

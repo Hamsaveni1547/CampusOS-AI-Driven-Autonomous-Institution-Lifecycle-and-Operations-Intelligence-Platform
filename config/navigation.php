@@ -212,6 +212,7 @@ return [
             ['label' => 'Institution profile', 'route' => 'institution.edit', 'icon' => 'school', 'permissions' => ['institution.profile.manage']],
             ['label' => 'Settings', 'route' => 'settings.index', 'icon' => 'settings', 'permissions' => ['admin.settings.view']],
             ['label' => 'Notification templates', 'route' => 'templates.index', 'icon' => 'mail', 'permissions' => ['communication.templates.manage']],
+            ['label' => 'Knowledge base', 'route' => 'knowledge.index', 'icon' => 'book-open', 'permissions' => ['ai.knowledge.manage'], 'keywords' => 'ai documents policies regulations circulars chatbot'],
             ['label' => 'AI usage & models', 'route' => 'ai.usage', 'icon' => 'sparkles', 'permissions' => ['ai.usage.view'], 'keywords' => 'ai groq gemini tokens models'],
             ['label' => 'Audit log', 'route' => 'audit.index', 'icon' => 'scroll-text', 'permissions' => ['admin.audit.view', 'identity.security_events.view']],
             ['label' => 'System health', 'route' => 'health.index', 'icon' => 'activity', 'permissions' => ['admin.monitoring.view']],

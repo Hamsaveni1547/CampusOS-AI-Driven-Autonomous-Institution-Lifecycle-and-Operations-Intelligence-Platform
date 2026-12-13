@@ -15,6 +15,8 @@ use App\Livewire\Admin;
 use App\Livewire\Admissions;
 use App\Livewire\Admissions\Apply;
 use App\Livewire\Ai\Assistant;
+use App\Livewire\Ai\Knowledge;
+use App\Livewire\Ai\KnowledgeDocument;
 use App\Livewire\Ai\TextInsights;
 use App\Livewire\Ai\Usage;
 use App\Livewire\Announcements\Compose;
@@ -94,6 +96,7 @@ Route::middleware(['campus.auth'])->group(function (): void {
         Route::livewire('/', Home::class)->name('home');
         Route::livewire('notifications', Notifications::class)->name('notifications.index');
         Route::livewire('assistant', Assistant::class)->middleware('permission:ai.assistant.use')->name('assistant');
+        Route::livewire('knowledge/{document}', KnowledgeDocument::class)->middleware('permission:ai.assistant.use')->name('knowledge.show');
         Route::livewire('calendar', Calendar::class)->name('calendar.index');
         Route::livewire('announcements', Feed::class)->name('announcements.index');
         Route::livewire('announcements/manage', Manage::class)->middleware('permission:communication.announcements.publish,communication.announcements.publish_all')->name('announcements.manage');
@@ -286,6 +289,7 @@ Route::middleware(['campus.auth'])->group(function (): void {
             Route::get('audit/export', AuditExportController::class)->middleware('permission:admin.audit.export')->name('audit.export');
             Route::livewire('imports', Admin\Imports\Index::class)->middleware('permission:identity.users.import,hr.employees.import,students.records.import,library.catalogue.manage')->name('imports.index');
             Route::livewire('ai-usage', Usage::class)->middleware('permission:ai.usage.view')->name('ai.usage');
+            Route::livewire('knowledge', Knowledge::class)->middleware('permission:ai.knowledge.manage')->name('knowledge.index');
             Route::livewire('health', Admin\Health\Index::class)->middleware('permission:admin.monitoring.view')->name('health.index');
         });
 
