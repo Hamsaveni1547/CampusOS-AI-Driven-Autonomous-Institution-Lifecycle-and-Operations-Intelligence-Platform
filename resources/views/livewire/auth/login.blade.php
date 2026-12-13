@@ -30,7 +30,7 @@
 
     <p class="mt-6 text-center text-sm text-ink-muted">
         {{ __('New applicant?') }}
-        <a href="{{ route('apply', config('campusos.institution_code') ? strtolower((string) config('campusos.institution_code')) : null) }}" class="font-medium text-primary hover:underline">{{ __('See open programmes and apply') }}</a>
+        <a href="{{ route('apply') }}" class="font-medium text-primary hover:underline">{{ __('Choose a college and apply') }}</a>
     </p>
 
     <p class="mt-4 flex items-center justify-center gap-1.5 text-xs text-ink-subtle">

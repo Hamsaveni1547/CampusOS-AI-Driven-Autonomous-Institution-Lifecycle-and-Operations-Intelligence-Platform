@@ -2,18 +2,52 @@
     @if ($intake === null)
         <div class="mb-6">
             <h1 class="text-xl font-semibold tracking-tight text-ink">{{ __('Apply for admission') }}</h1>
-            <p class="mt-1.5 text-sm text-ink-muted">{{ __('Enter the college code given in the admission notice.') }}</p>
+            <p class="mt-1.5 text-sm text-ink-muted">{{ __('Choose the college you want to apply to. Your application goes only to that college.') }}</p>
         </div>
         @if ($notFound)
             <x-ui.alert tone="warning" class="mb-5">{{ __('No college found with the code “:code”.', ['code' => strtoupper($institution)]) }}</x-ui.alert>
         @endif
+
+        @if ($colleges)
+            <div class="mb-6 grid gap-3 sm:grid-cols-2" data-college-list>
+                @foreach ($colleges as $college)
+                    <div wire:key="college-{{ $college['code'] }}" class="flex flex-col rounded-xl border border-line p-4">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <h2 class="font-medium text-ink">{{ $college['name'] }}</h2>
+                                <p class="text-xs text-ink-muted">{{ $college['code'] }}@if ($college['city']) · {{ $college['city'] }}@endif</p>
+                            </div>
+                            @if ($college['is_open'])
+                                <x-ui.badge tone="success">{{ __('Open') }}</x-ui.badge>
+                            @else
+                                <x-ui.badge>{{ __('Closed') }}</x-ui.badge>
+                            @endif
+                        </div>
+                        @if ($college['is_open'])
+                            <p class="mt-2 text-xs text-ink-muted">{{ implode(', ', $college['programmes']) }}</p>
+                            <p class="mt-1 text-xs text-ink-subtle">{{ __('Apply by :date', ['date' => \App\Support\Format::date($college['closes_on'])]) }}</p>
+                        @else
+                            <p class="mt-2 text-xs text-ink-muted">{{ __('Admissions are closed right now.') }}</p>
+                        @endif
+                        <div class="mt-auto pt-3">
+                            <x-ui.button size="sm" :variant="$college['is_open'] ? 'primary' : 'secondary'" :href="route('apply', strtolower($college['code']))">{{ __('Choose this college') }}</x-ui.button>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+            <p class="mb-2 text-xs text-ink-subtle">{{ __('Or enter the college code from the admission notice:') }}</p>
+        @endif
+
         <form wire:submit="find" class="flex gap-3" novalidate>
             <div class="flex-1"><x-ui.input :label="__('College code')" wire:model="code" placeholder="BIT" required /></div>
             <x-ui.button type="submit" class="mt-6" loading="find">{{ __('Continue') }}</x-ui.button>
         </form>
     @else
         <div class="mb-6">
-            <p class="text-xs font-medium uppercase tracking-wide text-ink-subtle">{{ __('Admissions') }}</p>
+            <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-medium uppercase tracking-wide text-ink-subtle">{{ __('Admissions') }}</p>
+                <a href="{{ route('apply') }}" class="text-xs font-medium text-primary-ink hover:underline">{{ __('Choose another college') }}</a>
+            </div>
             <h1 class="mt-1 text-xl font-semibold tracking-tight text-ink">{{ $intake['institution']['name'] }}</h1>
             <p class="mt-1.5 text-sm text-ink-muted">{{ __('Create a candidate account, fill the application and upload your documents. You can track every step, accept your offer and pay the admission fee online.') }}</p>
         </div>

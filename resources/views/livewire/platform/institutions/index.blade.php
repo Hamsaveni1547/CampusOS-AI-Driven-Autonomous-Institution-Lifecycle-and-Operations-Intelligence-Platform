@@ -37,6 +37,13 @@
                 <x-ui.td class="text-right">
                     <x-ui.dropdown>
                         <x-slot:trigger><x-ui.button size="sm" variant="ghost" icon="ellipsis" :aria-label="__('Actions')" /></x-slot:trigger>
+                        @if ($institution['status'] === 'active')
+                            <form method="POST" action="{{ route('institution.switch') }}" data-open-institution>
+                                @csrf
+                                <input type="hidden" name="institution" value="{{ $institution['id'] }}">
+                                <x-ui.dropdown-item type="submit" icon="log-in">{{ __('Open this institution') }}</x-ui.dropdown-item>
+                            </form>
+                        @endif
                         <x-ui.dropdown-item icon="pencil" wire:click="openEdit('{{ $institution['id'] }}')">{{ __('Edit') }}</x-ui.dropdown-item>
                         @if ($institution['status'] === 'suspended')
                             <x-ui.dropdown-item icon="circle-check" wire:click="reactivate('{{ $institution['id'] }}')">{{ __('Re-activate') }}</x-ui.dropdown-item>

@@ -425,13 +425,23 @@ class AdmissionsScreensTest extends TestCase
         Http::fake([
             self::API.'public/bit/admissions' => Http::response(['data' => ['institution' => ['code' => 'BIT', 'name' => 'Bangalore Institute of Technology', 'short_name' => 'BIT'], 'cycles' => [$this->cycle()]]]),
             self::API.'public/nope/admissions' => Http::response($this->apiError('Not found.', 'NOT_FOUND'), 404),
+            self::API.'public/admissions/colleges' => Http::response(['data' => [
+                ['code' => 'BIT', 'name' => 'Bangalore Institute of Technology', 'short_name' => 'BIT', 'city' => 'Bengaluru', 'is_open' => true, 'closes_on' => '2026-12-31', 'programmes' => ['B.E. Computer Science']],
+                ['code' => 'KIT', 'name' => 'Kaveri Institute of Technology', 'short_name' => 'KIT', 'city' => 'Mysuru', 'is_open' => false, 'closes_on' => null, 'programmes' => []],
+            ]]),
         ]);
 
         Livewire::test(Apply::class, ['institution' => 'bit'])
-            ->assertSee('Bangalore Institute of Technology')->assertSee('B.E. Computer Science')->assertSee('48')->assertSee('Create candidate account');
-        Livewire::test(Apply::class, ['institution' => 'nope'])->assertSee('No college found');
-        Livewire::test(Apply::class)->set('code', 'BIT')->call('find')->assertRedirect(route('apply', 'bit'));
-        config(['campusos.institution_code' => 'BIT']);
-        Livewire::test(Login::class)->assertSee('See open programmes and apply')->assertSee(route('apply', 'bit'));
+            ->assertSee('Bangalore Institute of Technology')->assertSee('B.E. Computer Science')->assertSee('48')->assertSee('Create candidate account')
+            ->assertSee('Choose another college')->assertSee(route('register', 'bit'));
+        Livewire::test(Apply::class, ['institution' => 'nope'])->assertSee('No college found')->assertSee('Kaveri Institute of Technology');
+
+        // Without a code the applicant chooses among the colleges taking applications.
+        Livewire::test(Apply::class)
+            ->assertSee('Choose the college you want to apply to')
+            ->assertSee('Bangalore Institute of Technology')->assertSee('Kaveri Institute of Technology')->assertSee('Admissions are closed right now.')
+            ->assertSee(route('apply', 'kit'))
+            ->set('code', 'BIT')->call('find')->assertRedirect(route('apply', 'bit'));
+        Livewire::test(Login::class)->assertSee('Choose a college and apply')->assertSee(route('apply'));
     }
 }

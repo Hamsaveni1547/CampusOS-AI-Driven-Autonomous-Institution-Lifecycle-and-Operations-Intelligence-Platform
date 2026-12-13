@@ -38,6 +38,7 @@ class Apply extends Component
     {
         $intake = null;
         $notFound = false;
+        $colleges = [];
 
         if ($this->institution !== '') {
             try {
@@ -47,6 +48,11 @@ class Apply extends Component
             }
         }
 
-        return view('livewire.admissions.apply', ['intake' => $intake, 'notFound' => $notFound]);
+        if ($intake === null) {
+            // The colleges an applicant can choose; the application then goes to that college only.
+            $colleges = array_values(array_filter((array) $api->get('public/admissions/colleges')->data(), 'is_array'));
+        }
+
+        return view('livewire.admissions.apply', ['intake' => $intake, 'notFound' => $notFound, 'colleges' => $colleges]);
     }
 }

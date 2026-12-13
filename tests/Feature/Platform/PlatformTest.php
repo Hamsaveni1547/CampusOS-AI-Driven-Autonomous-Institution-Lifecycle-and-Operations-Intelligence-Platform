@@ -57,6 +57,20 @@ class PlatformTest extends TestCase
         Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r['code'] === 'BMSCE' && $r['admin'] === ['name' => 'Meera Iyer', 'email' => 'meera@bmsce.edu', 'mobile' => null] && ! array_key_exists('parent_id', $r->data()));
     }
 
+    public function test_platform_admin_without_an_institution_lands_on_institutions_and_can_open_one(): void
+    {
+        $this->fakeShell([self::API.'platform/institutions*' => Http::response(['data' => [$this->institution()], 'meta' => ['total' => 1]])]);
+
+        $this->signIn(['is_platform_admin' => true, 'permissions' => [], 'institution' => null])
+            ->get(route('home'))
+            ->assertRedirect(route('platform.institutions.index'));
+
+        Livewire::test(Institutions::class)
+            ->assertSee('Open this institution')
+            ->assertSeeHtml('action="'.route('institution.switch').'"')
+            ->assertSeeHtml('name="institution" value="i1"');
+    }
+
     public function test_suspend_needs_reason_and_reactivate(): void
     {
         Http::fake([

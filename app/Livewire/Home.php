@@ -2,10 +2,13 @@
 
 namespace App\Livewire;
 
+use App\Auth\SessionAuth;
 use App\Livewire\Concerns\InteractsWithApi;
 use App\Support\AiFeatures;
 use App\Support\Attention;
 use App\Support\Navigation;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -53,6 +56,16 @@ class Home extends Component
     public function explain(string $language = 'en'): void
     {
         $this->callApi(fn () => $this->api()->get('ai/dashboard/explain', ['language' => $language]), onSuccess: fn ($response) => $this->explanation = (array) $response->data());
+    }
+
+    /**
+     * A platform administrator belongs to no institution: until they open one, send them to the institution list.
+     */
+    public function mount(SessionAuth $auth): void
+    {
+        if ($this->user()?->isPlatformAdmin() && $auth->institutionId() === null && Route::has('platform.institutions.index')) {
+            throw new HttpResponseException(redirect()->route('platform.institutions.index'));
+        }
     }
 
     public function render(): View
